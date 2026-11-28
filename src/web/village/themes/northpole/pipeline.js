@@ -40,9 +40,10 @@ export const NORTHPOLE_ENV = {
     px(g, 2, 2, W - 4, 6, NPC.snowL); px(g, 2, 2, W - 4, 1, P.white);
     for (let x = 2; x < W - 2; x += 5) px(g, x, 8, Math.min(4, W - 2 - x), 1 + ((x * 7) % 3), NPC.snowL);
     for (let x = 4; x < W - 2; x += 9) px(g, x, 7, 3, 1, NPC.snowS);
-    // Two chimneys standing in it, where a failed stop's smoke rises.
+    // Two chimneys standing in it, under the two puffs of a failed stop's
+    // smoke (envrow.js: scene x+10 and x+16).
     roofChimney(g, 17, 1, 8, 13);
-    roofChimney(g, W - 30, 3, 6, 11);
+    roofChimney(g, 29, 3, 6, 11);
   },
   eave(g, W) { px(g, 2, 14, W - 4, 1, NPC.snowL); },
   // The ridge between the two slopes: a bank of snow.

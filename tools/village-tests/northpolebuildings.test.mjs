@@ -148,9 +148,9 @@ test('the environment stops are rooftops: snow and chimneys, icicles that show, 
   const last = [];
   const c = { fillStyle: '', globalAlpha: 1, setTransform() {}, save() {}, restore() {}, translate() {}, scale() {}, fillRect() { last.push(c.fillStyle); } };
   envShed(c, 10, 40, 60, 32);
-  assert.equal(last.at(-1), NPC.iceL, 'icicles over the wall');
+  assert.equal(last.at(-1), NPC.iceL, 'icicles from the ridge, over the slope');
   const keep = measure(c => envKeep(c, 100, 30, 32, '#38c848', 0), [0]).cols;
-  assert.ok(keep.has(P.barn) && keep.has(NPC.snowL) && keep.has(P.gold), "the capital's chimney stack: brick, snow, a lit hearth");
+  assert.ok(keep.has(P.barnD) && keep.has('#f07020') && keep.has(P.lamp), "the capital's chimney stack: brick courses, a lit hearth");
   const sign = measure(c => envSign(c, 5, 30, null, 'deploy'), [0]).cols;
-  assert.ok(sign.has(NPC.red) && sign.has(P.white) && sign.has(NPC.green), 'a candy-cane post, snow on the board, holly');
+  assert.ok(sign.has(NPC.red) && sign.has(NPC.snowL) && sign.has(NPC.green), 'a candy-cane post, snow on the board, holly');
 });
