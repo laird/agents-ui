@@ -1,7 +1,7 @@
 // The North Pole's buildings (src/web/village/themes/northpole/, #598): the
 // elf workshops, Santa's Workshop, Santa's List, the Mailroom, the Wrapping
 // Station, the Great Tree, the paddock and kitchen, the torn paper of a
-// bounce and the village sign. Each draws at 2× in the scene box Medieval's
+// bounce, the village sign, and the environment stops' rooftops (#613). Each draws at 2× in the scene box Medieval's
 // covers, and keeps the status marks.
 //   node --test tools/village-tests/northpolebuildings.test.mjs
 // Also run by `cargo test village_node_tests`.
@@ -18,6 +18,7 @@ for (const id of ['medieval', 'modern', 'future', 'northpole']) await import(new
 await import(new URL('themes/northpole/sign.js', VILLAGE));
 await import(new URL('themes/medieval/sign.js', VILLAGE));
 const { reworked } = await import(new URL('bounceart.js', VILLAGE));
+const { envKeep, envShed, envSign } = await import(new URL('envart.js', VILLAGE));
 const { NPC } = await import(new URL('themes/northpole/colours.js', VILLAGE));
 const NP = THEMES.northpole;
 
@@ -136,4 +137,20 @@ test("the paddock and Mrs. Claus's kitchen are the North Pole's", () => {
   assert.equal(NP.almanac.look.name, 'Reindeer paddock');
   assert.equal(NP.counting.look.name, "Mrs. Claus's kitchen");
   assert.equal(NP.barrel, THEMES.medieval.barrel);
+});
+
+test('the environment stops are rooftops: snow and chimneys, icicles that show, a candy-cane sign', () => {
+  state.T = NP;
+  assert.notEqual(NP.env, THEMES.medieval.env);
+  const shed = measure(c => envShed(c, 10, 40, 60, 32), [0]).cols;
+  assert.ok(shed.has(NPC.snowL) && shed.has(P.barn) && shed.has(P.dark), 'snow on the roof, brick chimneys with dark flues');
+  // The icicles are drawn last, so the wall and the loft don't cover them.
+  const last = [];
+  const c = { fillStyle: '', globalAlpha: 1, setTransform() {}, save() {}, restore() {}, translate() {}, scale() {}, fillRect() { last.push(c.fillStyle); } };
+  envShed(c, 10, 40, 60, 32);
+  assert.equal(last.at(-1), NPC.iceL, 'icicles over the wall');
+  const keep = measure(c => envKeep(c, 100, 30, 32, '#38c848', 0), [0]).cols;
+  assert.ok(keep.has(P.barn) && keep.has(NPC.snowL) && keep.has(P.gold), "the capital's chimney stack: brick, snow, a lit hearth");
+  const sign = measure(c => envSign(c, 5, 30, null, 'deploy'), [0]).cols;
+  assert.ok(sign.has(NPC.red) && sign.has(P.white) && sign.has(NPC.green), 'a candy-cane post, snow on the board, holly');
 });

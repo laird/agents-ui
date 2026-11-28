@@ -1,5 +1,6 @@
 /* The North Pole theme (#596; part 1, the scenery and weather: #597;
- * part 2, the buildings: #598; part 3, the port and presents: #599). */
+ * part 2, the buildings: #598; part 3, the port and presents: #599;
+ * the environment stops as rooftops: #613). */
 import { registerTheme } from '../registry.js';
 import { NPC } from './colours.js';
 import { npBorder, npChannel, npDecor, npGround, npRoad, npTree, npYard } from './scenery.js';
@@ -9,6 +10,7 @@ import { SLEIGH_HOLD, SLEIGH_HULL, npBarn, npCrate, npPostSled, npSleigh } from 
 import { NPB, npBoard, npDock, npHall } from './buildings.js';
 import { npGatehouse, npHarbour, npRework } from './station.js';
 import { NORTHPOLE_ECONOMY } from './economy.js';
+import { NORTHPOLE_ENV } from './pipeline.js';
 /* ---------- North Pole ----------
  * The village at the mythical North Pole: snow for ground, packed-snow
  * roads, frozen rivers, an Arctic sea, snowy pines with fairy lights. It
@@ -44,6 +46,10 @@ export const NORTHPOLE = {
   B: NPB, hall: npHall, board: npBoard, dock: npDock, gatehouse: npGatehouse, destination: npHarbour,
   // A present the Wrapping Station handed back: its paper torn (station.js).
   rework: npRework,
+  /* The environment stops are rooftops, where the sleigh lands: snowy
+   * roofs with chimneys, the capital's great chimney stack and a sign on
+   * a candy-cane post (pipeline.js, #613). */
+  env: NORTHPOLE_ENV,
   // The Great Tree, where the lighthouse stands: labels keep off it.
   towers: [[25, -60, 13, 42]],
   // Elves for the workers and sub-agents, Santa for the manager (people.js, #600).
