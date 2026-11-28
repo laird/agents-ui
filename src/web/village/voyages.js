@@ -17,7 +17,7 @@ import { state } from './state.js';
 import { P, R, blink } from './palette.js';
 import { badge } from './scenery.js';
 import { registerHit, registerLayer, tap } from './registry.js';
-import { envStops, porterPos, shownScenes } from './layout.js';
+import { ENV_GAP, envStops, porterPos, shownScenes } from './layout.js';
 import { issueItems, isSha, link, repoUrl } from './dialogs.js';
 import { toast } from './panels.js';
 import { ENV_DOCK, SHED } from './envrow.js';
@@ -60,18 +60,19 @@ export function noteVoyages(sc, old, v, t) {
   });
 }
 
-/* The river a voyage takes along the row: from alongside the source's east
- * dock (from the dev village, the row river's west end) to alongside the
- * target's west dock, as the vessel's x at each end. The gap between two
- * villages (ENV_GAP) is narrower than any hull, so a vessel moors beside a
- * dock rather than between them: its east end at the source's edge, its west
- * end at the target's, and it travels its own length plus the gap (#612). */
+/* The river a voyage takes along the row: from the source's east dock (from
+ * the dev village, the row river's west end) to the target's west dock, as
+ * the vessel's x at each end. The gap between two villages (ENV_GAP) is
+ * narrower than any hull, so a vessel moors beside a dock and overhangs the
+ * gap: loading, its west end at the start of the source's east dock; docked,
+ * its east end at the end of the target's west dock, clear of the warehouse
+ * (#612). From the dev village it comes in from the map's west edge. */
 export function reach(lay, vo) {
   const src = vo.from === 'dev' ? null : lay.envs.find(e => e.s.name === vo.from), dst = lay.envs.find(e => e.s.name === vo.to);
   if (!dst || (vo.from !== 'dev' && !src)) return null;
-  const [h0, , hw] = state.T.hull, a = src ? src.x + src.w : 0, b = dst.x;
-  const start = (src ? a + 2 - hw : 2) - h0;
-  return { a, b, dst, start, end: Math.max(start + h0, b + 2) - h0 };
+  const [h0, , hw] = state.T.hull, a = src ? src.x + src.w : 0, b = dst.x, docked = b + ENV_DOCK - hw;
+  const west = src ? a - ENV_DOCK : Math.min(2, docked - ENV_GAP);
+  return { a, b, dst, start: west - h0, end: Math.max(west + 1, docked) - h0 };
 }
 /* Where a voyage's ship is at t, and what its crew carries. */
 export function voyagePose(vo, lay, seen, t) {
@@ -90,7 +91,7 @@ export function voyagePose(vo, lay, seen, t) {
     const unload = vo.played ? since - PLAYED_SAIL : since;
     pose.aboard = !still && unload < (vo.played ? PLAYED_DOCK : VOYAGE_UNLOAD);
     // Crates go from the ship along the dock into the warehouse bay.
-    if (pose.aboard) pose.carry = { pts: [[r.b + 2 + (hw >> 1), cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]], p: (unload % LOAD_TRIP) / LOAD_TRIP };
+    if (pose.aboard) pose.carry = { pts: [[r.end + h0 + (hw >> 1), cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]], p: (unload % LOAD_TRIP) / LOAD_TRIP };
   }
   // Crates go from the source's dock aboard.
   if (state_ === 'loading' && !still) pose.carry = { pts: [[r.a - ENV_DOCK - 2, cy - 4], [r.start + h0 + (hw >> 1), cy - 4]], p: ((t - seen) % LOAD_TRIP) / LOAD_TRIP };
