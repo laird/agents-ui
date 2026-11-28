@@ -17,6 +17,7 @@ mod ghpanel;
 mod issuedialog;
 mod labels_key;
 mod lifecycle;
+mod namesign;
 mod newissue;
 mod overview;
 mod notify;

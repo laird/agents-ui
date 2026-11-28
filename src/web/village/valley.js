@@ -28,6 +28,8 @@ import { caravanLabels, drawValleyBarge, drawValleyCaravan, drawValleyRope, link
 import { drawGrid, gridKeys, gridLabels } from './valleygrid.js';
 import { drawShip, shipKeys, shipLabels } from './valleyships.js';
 import { openInfo } from './dialogs.js';
+import { nameSignFit } from './signboard.js';
+import { drawSign } from './namesign.js';
 
 const VALLEY_SHORE = { ...SHORE, dormant: '#808890' };
 const VALLEY_HEALTH = { red: 'needs you', amber: 'blocked or stalled', green: 'all well', dormant: 'dormant' };
@@ -91,6 +93,9 @@ function drawRepo(c, r, cell) {
     ovHouse(c, fx, fy, kind);
     numberTag(c, fx + 8 - (numberTagSize(n).w >> 1) + 1, fy + 18, n, kind === 'blocked' && n ? STATE.blocked : P.parch);
   });
+  // Its village sign (#602) over the houses, so neighbours tell apart at a glance.
+  const fit = nameSignFit(r.project || r.name, w - 8);
+  if (fit) drawSign(state.T, c, x + ((w - fit.w) >> 1), Math.max(y + 2, fy - 2 - fit.h), fit);
   c.globalAlpha = 1;
 }
 
