@@ -51,6 +51,7 @@ pass the same flag to `agents-tui service install --themes-dir DIR`.
   - its `index.js` fails to load or throws;
   - it registers no theme under its folder's id;
   - it has no `name`;
+  - its `extends` names no theme;
   - it would replace another theme.
 
 ### Imports

@@ -77,20 +77,22 @@ test('the loader registers each outside theme, and skips one that fails with a n
   console.warn = m => warned.push(m);
   try {
     const notes = await loadWith({
-      'list.js': ['good', 'throws', 'none', 'steal', 'noname', 'missing', '../x', 7],
+      'list.js': ['good', 'throws', 'none', 'steal', 'noname', 'orphan', 'missing', '../x', 7],
       'good/index.js': () => { THEMES.good = { id: 'good', name: 'Good' }; },
       'throws/index.js': () => { throw new Error('boom'); },
       'none/index.js': () => { THEMES.other = { id: 'other', name: 'Other' }; },
       'steal/index.js': () => { THEMES.medieval = { id: 'medieval', name: 'Mine' }; THEMES.steal = { id: 'steal', name: 'Steal' }; },
       'noname/index.js': () => { THEMES.noname = { id: 'noname' }; },
+      'orphan/index.js': () => { THEMES.orphan = { id: 'orphan', name: 'Orphan', extends: 'nope' }; },
     });
     assert.equal(THEMES.good.name, 'Good');
     assert.equal(THEMES.medieval, medieval, 'a built-in theme is never replaced');
-    for (const id of ['other', 'steal', 'noname', 'throws', 'missing']) assert.ok(!(id in THEMES), `${id} is not left registered`);
-    assert.deepEqual(notes.map(n => n.split(':')[0]), ['throws', 'none', 'steal', 'noname', 'missing']);
+    for (const id of ['other', 'steal', 'noname', 'orphan', 'throws', 'missing']) assert.ok(!(id in THEMES), `${id} is not left registered`);
+    assert.deepEqual(notes.map(n => n.split(':')[0]), ['throws', 'none', 'steal', 'noname', 'orphan', 'missing']);
     assert.match(notes[0], /did not load \(boom\)/);
     assert.match(notes[2], /replaces the theme medieval/);
-    assert.equal(warned.length, 5);
+    assert.match(notes[4], /extends 'nope', which is not a theme/);
+    assert.equal(warned.length, 6);
   } finally {
     console.warn = warn;
     delete THEMES.good;

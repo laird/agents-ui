@@ -16,6 +16,9 @@ static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 /// Where the outside themes are, for this process: `--themes-dir`, else
 /// `~/.agents-ui/themes/`. Set once, at startup; later calls change nothing.
 pub fn set(dir: Option<PathBuf>) {
+    if let Some(d) = dir.as_ref().filter(|d| !d.is_dir()) {
+        eprintln!("agents-tui: warning: --themes-dir {} is not a directory; no outside themes are loaded", d.display());
+    }
     let dir = dir.or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".agents-ui/themes")));
     let _ = DIR.set(dir);
 }

@@ -6,8 +6,8 @@
  * picker and ?theme= like any other, with the same contract and `extends`.
  *
  * One that fails is skipped, never a broken page: its index.js doesn't
- * load, throws, registers no theme under its folder's id, or would replace
- * a built-in theme. Each is a console warning and a note in the picker
+ * load, throws, registers no theme under its folder's id, has no name,
+ * extends a theme that isn't there, or would replace another theme. Each is a console warning and a note in the picker
  * (EXT_NOTES). This is the one module that loads a theme's folder from
  * outside themes/ (themecontract.test.mjs). */
 import { THEMES, snapshotThemes } from './themes/registry.js';
@@ -34,6 +34,7 @@ export async function loadExtThemes(base = new URL('./themes/ext/', import.meta.
     if (taken.length) skip(`it replaces the theme ${taken.join(', ')}`);
     else if (!THEMES[id]) skip(`it registers no theme with id '${id}'`);
     else if (typeof THEMES[id].name !== 'string' || !THEMES[id].name) skip('its theme has no `name`');
+    else if (THEMES[id].extends !== undefined && !THEMES[THEMES[id].extends]) skip(`it extends '${THEMES[id].extends}', which is not a theme`);
   }
   return EXT_NOTES;
 }
