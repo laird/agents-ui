@@ -137,7 +137,7 @@ registerLayer({ z: 70, draw(c, scene, t) {
       // A working agent is one busy figure at its door, acting out what it is doing.
       if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }
       // Robots show every status, so a stalled one sits slumped at its door.
-      const slumped = state.T.robots && st === 'stalled';
+      const slumped = state.T.people.everyStatus && st === 'stalled';
       if (slumped) person(c, lot.x + 4, lot.y + 9, h.id, 'stand', { status: st });
       if ((['idle', 'done', 'blocked', 'working'].includes(st) && rest !== 'limited') || slumped) tap(lot.x + 4, lot.y + 8, 8, 12, { kind: 'person', i, who: h.crew[0] });
     }

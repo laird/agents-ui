@@ -38,14 +38,15 @@ fn village_html_future_theme_fills_every_slot() {
         }
     }
     // People are robots, with a look for every status.
-    assert!(future.contains("people: 'future', robots: true"));
-    assert!(body.contains("if (state.T.robots) return robot(c, x, y, seed, h, kind, opts);"));
+    assert!(future.contains("people: ROBOTS,"));
+    assert!(body.contains("export const ROBOTS = { style: 'future', body: ROBOT_BODY, dress: ROBOT_DRESS, draw: robot, everyStatus: true };"));
+    assert!(body.contains("if (kin.draw) return kin.draw(c, x, y, seed, h, kind, opts);"));
     let eyes = &body[body.find("const ROBOT_EYE = {").unwrap()..];
     let eyes = &eyes[..eyes.find('}').unwrap()];
     for status in ["working", "idle", "blocked", "done", "stalled", "unknown"] {
         assert!(eyes.contains(&format!("{status}:")), "no robot look for {status}");
     }
-    assert!(body.contains("const slumped = state.T.robots && st === 'stalled';"));
+    assert!(body.contains("const slumped = state.T.people.everyStatus && st === 'stalled';"));
     // In a world the platform takes the theme's pair; Future pairs with Modern.
     assert!(js_block(body, "MEDIEVAL").contains("pair: 'modern',") && js_block(body, "MODERN").contains("pair: 'medieval',"));
     assert!(js_block(body, "FUTURE").contains("pair: 'modern',"));

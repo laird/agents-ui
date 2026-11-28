@@ -3,9 +3,11 @@ import { KINDCOL, NOTECOL, P, PRIOCOL, R, blink, hash } from '../../palette.js';
 import { state } from '../../state.js';
 import { note, prioRun } from '../../cvdmarks.js';
 import { detail } from '../../detail.js';
-import { disc, dither, px } from '../../art2x.js';
+import { disc, dither, pixmap, px } from '../../art2x.js';
 import { CRATE_W, CRATE_H, seal, stencil } from '../../crates.js';
 import { registerTheme } from '../registry.js';
+import { GHOST_SHEET } from '../../ghostmarks.js';
+import { MODERN_PEOPLE } from './people.js';
 import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './houses.js';
 import { modernGate, modernPad, modernRocket, modernTruck } from './port.js';
 
@@ -255,7 +257,17 @@ export const MODERN = {
     modernTruck(c, x);
     for (let k = 0; k < Math.min(load, 3); k++) this.crate(c, Math.round(x) + 2 + k * 5, 0, 'workshop', null);
   },
-  people: 'modern',
+  // The ghost of a flaky test (ghosts.js): a hologram, cyan rows, every other
+  // one dim, one row slipping sideways now and then.
+  ghost(d, t) {
+    const slip = state.reduce ? -1 : Math.floor(t / 90) % 23;
+    GHOST_SHEET.forEach((row, j) => {
+      const dx = j === slip % 14 ? 1 : 0, cols = { B: j % 2 ? 'rgba(96,224,232,.55)' : '#60e0e8', E: '#185070', H: 'rgba(96,224,232,.35)' };
+      pixmap(d, dx, j, [row], cols);
+    });
+    px(d, 2, 14, 8, 1, 'rgba(96,224,232,.4)');
+  },
+  people: MODERN_PEOPLE,
   steam: [P.white, M.concreteL], sign: [P.o, P.dark, M.led]
 };
 

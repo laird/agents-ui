@@ -101,3 +101,9 @@ export function flakyFileWords(status, body) {
 }
 /* The button's words: comment on the open issue, or file a new one. */
 export const flakyButtonWords = f => (f.issue ? `Add these failures to #${f.issue}` : 'File flaky issue');
+
+/* The ghost's shape, 12×14 detail pixels: B body, E eye, H hem shade. Every
+ * theme's `ghost` slot draws on it (ghosts.js, #607). */
+export const GHOST_SHEET = [
+  '....BBBB....', '..BBBBBBBB..', '.BBBBBBBBBB.', '.BBEEBBEEBB.', 'BBBEEBBEEBBB', 'BBBBBBBBBBBB',
+  'BBBBBEEBBBBB', 'BBBBBEEBBBBB', 'BBBBBBBBBBBB', 'BBBBBBBBBBBB', 'HBBBBBBBBBBH', 'HBBHBBBBHBBH', '.HH.HBBH.HH.', '.....HH.....'];

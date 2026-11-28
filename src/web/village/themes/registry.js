@@ -20,7 +20,28 @@
  *            every slot.
  *   season   { from: 'MM-DD', to: 'MM-DD' }: the default theme in that
  *            window (season.js), unless the viewer picked one
- *   labels, focus, weather, people, ... and every drawing slot. */
+ *   labels, focus, weather, people, ... and every drawing slot.
+ *
+ * Slots: a feature module asks the theme for a slot (`state.T.<slot>`) and
+ * never compares theme identities (#603). Each slot, what it draws, and the
+ * status marks it must keep:
+ *   people   who the villagers are (people.js's person(), #607):
+ *              { style, body, dress, sash?, draw?, everyStatus? }
+ *            style: a name for the look, which seeds who each agent is
+ *              (with the agent's id) and picks sub-agents' props (subprops.js);
+ *            body: four 8×12 body templates in people.js's letters;
+ *            dress: { cloth, accent, legs, mayor: { c, C, t, p } } colours;
+ *            sash: the manager wears a sash (Medieval);
+ *            draw(c, x, y, seed, h, kind, opts): draws the figure itself
+ *              instead (Future's robots and drones). It must keep the poses
+ *              (stand, work, wave, carry, sit) and the status language:
+ *              waving and a red "!" for blocked, a tool at work;
+ *            everyStatus: the figure shows every status, so a stalled one
+ *              sits slumped at its door (lifecycle.js).
+ *   ghost    ghost(d, t): a flaky test's ghost at the merge gate (ghosts.js,
+ *            #607), drawn on the 2× detail grid `d` over GHOST_SHEET
+ *            (ghostmarks.js), 12×14 detail pixels; `t` animates it, and
+ *            state.reduce must hold it still. */
 export const THEMES = {};
 
 /* A theme that extends another: its own slots, and the parent's for the

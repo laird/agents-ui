@@ -50,7 +50,7 @@ function inside(pts, x, y, w, h, what) {
 const X = 20, Y = 20;
 
 for (const [name, T] of Object.entries(THEMES)) {
-  const kinds = T.robots ? [['work', {}], ['wave', {}], ['wave2', { status: 'blocked' }], ['stand', { status: 'done' }], ['carry', {}], ['stand', { mayor: true }]]
+  const kinds = T.people.draw ? [['work', {}], ['wave', {}], ['wave2', { status: 'blocked' }], ['stand', { status: 'done' }], ['carry', {}], ['stand', { mayor: true }]]
     : [['work', {}], ['work2', {}], ['wave', {}], ['wave2', {}]];
   test(`${name}: tools and props over the body draw in detail pixels only`, () => {
     state.T = T; state.reduce = true;

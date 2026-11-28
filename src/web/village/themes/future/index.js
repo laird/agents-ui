@@ -6,6 +6,8 @@ import { detail } from '../../detail.js';
 import { dither, lobes, planks, px } from '../../art2x.js';
 import { CRATE_W, CRATE_H, seal, stencil } from '../../crates.js';
 import { registerTheme } from '../registry.js';
+import { GHOST_SHEET } from '../../ghostmarks.js';
+import { ROBOTS } from './robots.js';
 import { FB, futureBoard, futureDock, futureHall, futureScaffold } from './buildings.js';
 import { futureCargo, futureGate, futurePort, futureShuttle } from './port.js';
 /* ---------- Future ----------
@@ -278,7 +280,17 @@ export const FUTURE = {
       px(g, 6, 2 * H - 7, 2 * W - 12, 1, F.magenta); px(g, 8, 22, 1, 2 * H - 29, F.magenta); px(g, 2 * W - 9, 22, 1, 2 * H - 29, F.magenta);
     });
   },
-  people: 'future', robots: true,
+  // The ghost of a flaky test (ghosts.js): static, each pixel of the shape
+  // grey, white or dark, reshuffled every frame.
+  ghost(d, t) {
+    const frame = state.reduce ? 0 : Math.floor(t / 120);
+    GHOST_SHEET.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch === '.') return;
+      const n = Math.floor(hash(i + frame * 13, j + frame * 7) * 3);
+      px(d, i, j, 1, 1, ch === 'E' ? P.o : [P.stoneL, P.white, P.stoneD][n]);
+    }));
+  },
+  people: ROBOTS,
   steam: [F.cyanL, F.hullD], sign: [P.o, F.navy, F.cyan]
 };
 

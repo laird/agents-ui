@@ -3,7 +3,8 @@
  * the same tree) haunts the merge gate as a small ghost hovering by the
  * gatehouse (#502), labelled with the test and how often it flaked this
  * week. It fades as the test stays clean, and is gone after a clean week or
- * once its `Flaky:` issue closes. Each theme has its own:
+ * once its `Flaky:` issue closes. Each theme draws its own (its `ghost`
+ * slot, #607), on one shape (GHOST_SHEET, ghostmarks.js):
  *   medieval  a sheet ghost, eyes dark, its hem ragged;
  *   modern    a glitching hologram, cyan, its scanlines slipping;
  *   future    a static-noise sprite, its pixels crawling.
@@ -12,15 +13,11 @@
  * or adds them to the open one (#503). Which ghosts, where and how faint is decided in
  * ghostmarks.js; the art is drawn at 2× here. */
 import { state } from './state.js';
-import { P, hash } from './palette.js';
 import { detail } from './detail.js';
-import { pixmap, px } from './art2x.js';
 import { registerDialogPart, registerHit, registerKey, registerLabels, registerLayer, tap } from './registry.js';
 import { issueLabel, issueOf, link } from './dialogs.js';
 import { when } from './bouncemarks.js';
 import { failureLines, flakyButtonWords, flakyFileUrl, flakyFileWords, ghostRoom, ghostSpot, ghostTags, ghostsOf, noteFlakyIssues } from './ghostmarks.js';
-import { MODERN } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 
 /* Each `Flaky:` issue seen per village, so one that closes is noticed. */
 const SEEN = new Map();
@@ -36,36 +33,12 @@ function shown(v) {
   return all;
 }
 
-/* The ghost's shape, 12×14 detail pixels: B body, E eye, H hem shade. */
-const SHEET = [
-  '....BBBB....', '..BBBBBBBB..', '.BBBBBBBBBB.', '.BBEEBBEEBB.', 'BBBEEBBEEBBB', 'BBBBBBBBBBBB',
-  'BBBBBEEBBBBB', 'BBBBBEEBBBBB', 'BBBBBBBBBBBB', 'BBBBBBBBBBBB', 'HBBBBBBBBBBH', 'HBBHBBBBHBBH', '.HH.HBBH.HH.', '.....HH.....'];
-
 /* One ghost at scene (x, y), `alpha` solid, in this theme's way. */
 export function ghost(c, x, y, alpha, t, theme = state.T) {
   c.save();
   c.globalAlpha *= alpha;
-  detail(c, x, y, d => {
-    if (theme === MODERN) {
-      // A hologram: cyan rows, every other one dim, one row slipping sideways now and then.
-      const slip = state.reduce ? -1 : Math.floor(t / 90) % 23;
-      SHEET.forEach((row, j) => {
-        const dx = j === slip % 14 ? 1 : 0, cols = { B: j % 2 ? 'rgba(96,224,232,.55)' : '#60e0e8', E: '#185070', H: 'rgba(96,224,232,.35)' };
-        pixmap(d, dx, j, [row], cols);
-      });
-      px(d, 2, 14, 8, 1, 'rgba(96,224,232,.4)');
-    } else if (theme === FUTURE) {
-      // Static: each pixel of the shape grey, white or dark, reshuffled every frame.
-      const frame = state.reduce ? 0 : Math.floor(t / 120);
-      SHEET.forEach((row, j) => [...row].forEach((ch, i) => {
-        if (ch === '.') return;
-        const n = Math.floor(hash(i + frame * 13, j + frame * 7) * 3);
-        px(d, i, j, 1, 1, ch === 'E' ? P.o : [P.stoneL, P.white, P.stoneD][n]);
-      }));
-    } else {
-      pixmap(d, 0, 0, SHEET, { B: P.white, E: P.o, H: P.stoneL });
-    }
-  });
+  // Each theme draws its own (its `ghost` slot), on the 12×14 GHOST_SHEET.
+  detail(c, x, y, d => theme.ghost(d, t));
   c.restore();
 }
 

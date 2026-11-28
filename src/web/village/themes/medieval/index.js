@@ -6,8 +6,10 @@ import { FLOWERS, cobbles, grass, path, tree, water } from '../../scenery.js';
 import { boat, harbour, lock, ship } from '../../waterfront.js';
 import { board, dock, hall } from './buildings.js';
 import { detail } from '../../detail.js';
-import { bricks, lobes, px } from '../../art2x.js';
+import { bricks, lobes, pixmap, px } from '../../art2x.js';
 import { registerTheme } from '../registry.js';
+import { GHOST_SHEET } from '../../ghostmarks.js';
+import { MEDIEVAL_PEOPLE } from './people.js';
 
 /* ---------- Decoration ----------
  * Free ground is never left bare: bushes, flowerbeds, rocks, hay and
@@ -159,7 +161,9 @@ export const MEDIEVAL = {
   hold: [[3, -2], [8, -2], [14, -2], [19, -2], [2, -7], [20, -7]], holdBadge: [23, -12], hull: [2, -17, 23, 29],
   // The destination's tall parts, [dx, dy, w, h] from (castleX, canalY): labels keep off them.
   towers: [[26, -60, 12, 42]],
-  people: 'medieval', steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD]
+  // The ghost of a flaky test (ghosts.js): a sheet, eyes dark, its hem ragged.
+  ghost: d => pixmap(d, 0, 0, GHOST_SHEET, { B: P.white, E: P.o, H: P.stoneL }),
+  people: MEDIEVAL_PEOPLE, steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD]
 };
 
 registerTheme(MEDIEVAL);

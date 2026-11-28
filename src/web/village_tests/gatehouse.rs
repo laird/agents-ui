@@ -153,7 +153,11 @@ fn flaky_tests_haunt_the_gatehouse() {
     // Drawn over the gatehouse (z 75), at 2×, in each theme's way; nothing without a gate.
     assert!(ghosts.contains("registerLayer({ z: 78, draw(c, { v, lay }, t) {"));
     assert!(ghosts.contains("const g = lay.gate; if (!g) return;"));
-    assert!(ghosts.contains("if (theme === MODERN) {") && ghosts.contains("} else if (theme === FUTURE) {"));
+    // Each theme draws its own, in its `ghost` slot (#607).
+    assert!(ghosts.contains("detail(c, x, y, d => theme.ghost(d, t));"));
+    for theme in ["medieval", "modern", "future"] {
+        assert!(village_asset(&format!("themes/{theme}/index.js")).unwrap().1.contains("GHOST_SHEET"), "{theme} has no ghost");
+    }
     assert!(ghosts.contains("c.globalAlpha *= alpha;"), "a ghost fades");
     assert!(ghosts.contains("tap(x, y, 6, 8, { kind: 'ghost', test: f.test });"));
     // The dialog lists the failures and links the Flaky: issue.
