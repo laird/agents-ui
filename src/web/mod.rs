@@ -32,6 +32,7 @@ pub mod server;
 pub mod since;
 pub mod source;
 pub mod temporal;
+pub mod themes_dir;
 pub mod travel;
 pub mod usage;
 pub mod valley;

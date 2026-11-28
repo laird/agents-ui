@@ -148,3 +148,17 @@ export function registerTheme(theme) {
 /* The registered themes in picker order: by `order`, then by id. */
 export const themeList = (themes = THEMES) =>
   Object.values(themes).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+/* The registered themes as they are now, to tell what loading more changed
+ * and to put it back: how extthemes.js skips an outside theme that fails
+ * or would replace another (#606). */
+export function snapshotThemes() {
+  const was = { ...THEMES };
+  return {
+    replaced: () => Object.keys(was).filter(k => THEMES[k] !== was[k]),
+    restore: () => {
+      for (const k of Object.keys(THEMES)) if (!(k in was)) delete THEMES[k];
+      Object.assign(THEMES, was);
+    },
+  };
+}

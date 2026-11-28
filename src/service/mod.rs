@@ -16,7 +16,7 @@ use unit::{Probes, ServiceOptions, defaults, suggested_bind};
 
 const USAGE: &str = "usage: agents-tui service <install|uninstall|status|restart>
   install [--web-port N] [--web-bind ADDR[,ADDR]] [--source LAYER=NAME]... [--read-only]
-          [--allow-lan] [--base-path PREFIX] [--frame-ancestors SOURCES]
+          [--allow-lan] [--base-path PREFIX] [--frame-ancestors SOURCES] [--themes-dir DIR]
           [--linger] [--with-herdr] [--dry-run]
     Write the user service, enable and start it, and wait until the village answers.
     Run it again to change the options: it shows what changed and restarts. Each run
@@ -52,6 +52,8 @@ pub struct Overrides {
     /// Normalised already: `/ops/village`, or empty for the root.
     pub base_path: Option<String>,
     pub frame_ancestors: Option<String>,
+    /// Absolute already (#606).
+    pub themes_dir: Option<String>,
 }
 
 impl Overrides {
@@ -72,6 +74,9 @@ impl Overrides {
         }
         if let Some(f) = &self.frame_ancestors {
             opts.frame_ancestors = Some(f.clone());
+        }
+        if let Some(d) = &self.themes_dir {
+            opts.themes_dir = Some(d.clone());
         }
         opts
     }
@@ -114,6 +119,10 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
                     "--read-only" => set.read_only = true,
                     "--allow-lan" => set.allow_lan = true,
                     "--base-path" => set.base_path = Some(crate::web::mount::base_path(&value()?)?),
+                    "--themes-dir" => {
+                        let d = std::path::absolute(value()?).map_err(|e| format!("--themes-dir: {e}"))?;
+                        set.themes_dir = Some(d.display().to_string());
+                    }
                     "--frame-ancestors" => {
                         let sources = value()?;
                         crate::web::mount::frame_ancestors(&sources)?;
@@ -250,6 +259,15 @@ mod tests {
         assert!(set.read_only && !set.allow_lan && flags.linger && flags.dry_run);
         let Command::Install { set, .. } = parse(&words("install --web-port=7111 --web-bind=::1")).unwrap() else { panic!() };
         assert_eq!((set.web_port, set.web_binds), (Some(7111), vec!["::1".to_string()]));
+    }
+
+    #[test]
+    fn themes_dir_is_made_absolute_and_passed_through() {
+        let Command::Install { set, .. } = parse(&words("install --themes-dir /srv/themes")).unwrap() else { panic!() };
+        assert_eq!(set.themes_dir.as_deref(), Some("/srv/themes"));
+        let Command::Install { set, .. } = parse(&words("install --themes-dir=themes")).unwrap() else { panic!() };
+        assert!(Path::new(set.themes_dir.as_deref().unwrap()).is_absolute());
+        assert_eq!(set.apply(unit::defaults(Path::new("/h"), Path::new("/h/x"), Probes::default(), |_| false)).themes_dir, set.themes_dir);
     }
 
     #[test]

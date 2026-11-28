@@ -65,6 +65,8 @@ struct CliOptions {
     /// swarm, for a village's "Open in herdr" link (`--public-host`, #549).
     /// `None` means use the local hostname.
     public_host: Option<String>,
+    /// Themes from outside the repo (`--themes-dir`, #606); `None` is `~/.agents-ui/themes/`.
+    themes_dir: Option<std::path::PathBuf>,
 }
 
 fn parse_cli_options<I, S>(args: I) -> Result<CliOptions>
@@ -93,6 +95,7 @@ where
     let mut frameworks = Vec::new();
     let mut mount = web::mount::Mount::default();
     let mut public_host = None;
+    let mut themes_dir = None;
 
     let mut iter = args.into_iter().skip(1);
     while let Some(arg) = iter.next() {
@@ -253,6 +256,15 @@ where
             value if value.starts_with("--public-host=") => {
                 public_host = Some(value.trim_start_matches("--public-host=").to_string());
             }
+            "--themes-dir" => {
+                let Some(value) = iter.next() else {
+                    anyhow::bail!("--themes-dir requires a directory, e.g. ~/.agents-ui/themes");
+                };
+                themes_dir = Some(std::path::PathBuf::from(value.as_ref()));
+            }
+            value if value.starts_with("--themes-dir=") => {
+                themes_dir = Some(std::path::PathBuf::from(value.trim_start_matches("--themes-dir=")));
+            }
             _ => {}
         }
     }
@@ -298,7 +310,7 @@ where
         web_port = Some(web::server::DEFAULT_PORT);
     }
 
-    Ok(CliOptions { agent_type, server, web_port, headless, temporal, temporal_url, temporal_ui, kubernetes, web_bind, read_only, worlds, incident_labels, sources, frameworks, mount, public_host })
+    Ok(CliOptions { agent_type, server, web_port, headless, temporal, temporal_url, temporal_ui, kubernetes, web_bind, read_only, worlds, incident_labels, sources, frameworks, mount, public_host, themes_dir })
 }
 
 /// `AGENTS_UI_BASE_PATH` and `AGENTS_UI_FRAME_ANCESTORS` as flags placed
@@ -527,6 +539,7 @@ async fn main() -> Result<()> {
             since: Default::default(),
             public_host: cli.public_host.clone().unwrap_or_else(web::server::local_hostname),
         };
+        web::themes_dir::set(cli.themes_dir.clone());
         let (addrs, read_only, mount) = (web_addrs(&cli, port), cli.read_only, cli.mount.clone());
         tokio::spawn(async move {
             if let Err(e) = web::server::run(&addrs, read_only, &mount, web_server_state).await {
@@ -590,6 +603,7 @@ async fn run_headless(cli: &CliOptions) -> Result<()> {
         since: Default::default(),
         public_host: cli.public_host.clone().unwrap_or_else(web::server::local_hostname),
     };
+    web::themes_dir::set(cli.themes_dir.clone());
 
     // Unlike the TUI path, this awaits the server instead of detaching it --
     // the process has nothing else to keep it alive.
@@ -636,6 +650,7 @@ mod tests {
                 frameworks: Vec::new(),
                 mount: Default::default(),
                 public_host: None,
+                themes_dir: None,
             }
         );
     }
@@ -662,6 +677,14 @@ mod tests {
         assert_eq!(flag_wins.mount.base_path, "/from/flag");
         assert_eq!(parse_cli_options(with_env_flags(args(&[]), |_| None)).unwrap().mount, Default::default());
         assert_eq!(parse_cli_options(with_env_flags(args(&[]), |_| Some(String::new()))).unwrap().mount, Default::default());
+    }
+
+    #[test]
+    fn themes_dir_flag_names_the_outside_themes() {
+        assert_eq!(parse_cli_options(["agents-tui"]).unwrap().themes_dir, None);
+        assert_eq!(parse_cli_options(["agents-tui", "--themes-dir", "/t"]).unwrap().themes_dir, Some("/t".into()));
+        assert_eq!(parse_cli_options(["agents-tui", "--themes-dir=/u"]).unwrap().themes_dir, Some("/u".into()));
+        assert!(parse_cli_options(["agents-tui", "--themes-dir"]).is_err());
     }
 
     #[test]
@@ -824,6 +847,7 @@ mod tests {
                 frameworks: Vec::new(),
                 mount: Default::default(),
                 public_host: None,
+                themes_dir: None,
             }
         );
 
@@ -847,6 +871,7 @@ mod tests {
                 frameworks: Vec::new(),
                 mount: Default::default(),
                 public_host: None,
+                themes_dir: None,
             }
         );
     }

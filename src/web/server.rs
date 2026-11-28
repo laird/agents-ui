@@ -83,9 +83,13 @@ async fn village_handler() -> Html<&'static str> {
     Html(village_asset("index.html").map(|(_, body)| body).unwrap_or_default())
 }
 
-/// `GET /village/<path>`: the page's styles and scripts. Anything else is a 404.
+/// `GET /village/<path>`: the page's styles and scripts, and the themes from
+/// outside the repo under `themes/ext/` (#606). Anything else is a 404.
 async fn village_file_handler(Path(path): Path<String>) -> axum::response::Response {
     use axum::response::IntoResponse;
+    if let Some(rel) = path.strip_prefix("themes/ext/") {
+        return super::themes_dir::serve(rel).await;
+    }
     match village_asset(&path).filter(|_| path != "index.html") {
         Some((ty, body)) => ([(axum::http::header::CONTENT_TYPE, ty)], body).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),

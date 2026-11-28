@@ -236,6 +236,7 @@ mod tests {
             allow_lan: false,
             base_path: String::new(),
             frame_ancestors: None,
+            themes_dir: None,
             exe: home.join(".cargo/bin/agents-tui"),
             home: home.to_path_buf(),
             path: vec![PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/bin")],

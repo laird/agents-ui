@@ -128,7 +128,8 @@ modules register (`registry.js`). To add something to the village:
    - A theme is a folder, `themes/<id>/`, whose `index.js` calls
      `registerTheme({ id, name, order, extends, season, ... })`
      (`themes/registry.js`). `build.rs` lists every folder in `themes.js`, in
-     `order` (#604), so adding one edits no shared file.
+     `order` (#604), so adding one edits no shared file. Themes can also
+     live outside the repo (`--themes-dir`, #606): `docs/village-themes.md`.
 3. **Nothing to import by hand**: `build.rs` writes `modules.js`, which
    imports every module (sorted by path) after `main.js` has loaded the
    themes and `layout.js` (#520). Import what the module itself uses; where

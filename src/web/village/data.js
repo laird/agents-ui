@@ -6,6 +6,7 @@ import { buildWords } from './buildweather.js';
 import { state } from './state.js';
 import { THEMES, themeList } from './themes/registry.js';
 import { chooseTheme, dayOf } from './themes/season.js';
+import { EXT_NOTES, loadExtThemes } from './extthemes.js';
 import { placeOverlays } from './registry.js';
 import { cv, layout, shownScenes, sizeCanvas } from './layout.js';
 import { esc, fit, toast } from './panels.js';
@@ -169,10 +170,12 @@ async function poll() {
   setTimeout(poll, 3000);
 }
 
-/* Start the page: the theme from the URL, else the season's (season.js,
- * #604) unless the viewer picked one in it, else the one remembered; the
- * Style picker, the feed and the animation loop. */
-export function start() {
+/* Start the page: the themes from outside the repo first (extthemes.js,
+ * #606), then the theme from the URL, else the season's (season.js, #604)
+ * unless the viewer picked one in it, else the one remembered; the Style
+ * picker, the feed and the animation loop. */
+export async function start() {
+  await loadExtThemes();
   const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   themeName = chooseTheme({
     themes: THEMES, url: new URLSearchParams(location.search).get('theme'),
@@ -183,6 +186,12 @@ export function start() {
   const themePick = document.getElementById('theme');
   // One option per registered theme, in picker order (`order`).
   for (const th of themeList(THEMES)) themePick.add(new Option(th.name, th.id));
+  // An outside theme that was skipped is a note at the end, not an option.
+  for (const { id, why } of EXT_NOTES) {
+    const note = new Option(`${id}: not loaded`, '');
+    note.disabled = true; note.title = why;
+    themePick.add(note);
+  }
   themePick.value = themeName;
   themePick.addEventListener('change', () => {
     themeName = themePick.value; state.T = THEMES[themeName];

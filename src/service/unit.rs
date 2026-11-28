@@ -25,6 +25,9 @@ pub struct ServiceOptions {
     pub base_path: String,
     /// `--frame-ancestors`, the CSP sources as given: `'self' https://example.test`.
     pub frame_ancestors: Option<String>,
+    /// `--themes-dir`, absolute: themes from outside the repo (#606). `None`
+    /// leaves the server's default, `~/.agents-ui/themes/`.
+    pub themes_dir: Option<String>,
     /// The agents-tui binary: `std::env::current_exe()` at the call site.
     pub exe: PathBuf,
     pub home: PathBuf,
@@ -51,6 +54,7 @@ pub fn defaults(home: &Path, exe: &Path, probes: Probes, exists: impl Fn(&Path) 
         allow_lan: false,
         base_path: String::new(),
         frame_ancestors: None,
+        themes_dir: None,
         exe: exe.to_path_buf(),
         home: home.to_path_buf(),
         path: default_path(home, exists),
@@ -112,6 +116,10 @@ pub fn exec_args(opts: &ServiceOptions) -> Vec<String> {
     if let Some(f) = &opts.frame_ancestors {
         args.push("--frame-ancestors".into());
         args.push(f.clone());
+    }
+    if let Some(d) = &opts.themes_dir {
+        args.push("--themes-dir".into());
+        args.push(d.clone());
     }
     args
 }
@@ -287,6 +295,14 @@ mod tests {
         );
         assert!(systemd_unit(&o).unwrap().contains("--source swarms=herdr --source issues=none --read-only\n"));
         assert!(launchd_plist(&o).unwrap().contains("<string>--read-only</string>"));
+    }
+
+    #[test]
+    fn themes_dir_reaches_the_command_line() {
+        assert!(!exec_args(&opts()).contains(&"--themes-dir".to_string()));
+        let o = ServiceOptions { themes_dir: Some("/home/u/my themes".into()), ..opts() };
+        assert_eq!(exec_args(&o)[5..], ["--themes-dir", "/home/u/my themes"]);
+        assert!(systemd_unit(&o).unwrap().contains("--themes-dir \"/home/u/my themes\""), "{}", systemd_unit(&o).unwrap());
     }
 
     #[test]

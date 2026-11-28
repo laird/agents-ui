@@ -96,6 +96,7 @@ supported yet.) Options mirror the server's flags:
 - `--base-path PREFIX` and `--frame-ancestors SOURCES`, for serving behind a
   reverse proxy (see CLI Options). With a base path, `install`, `status` and
   `restart` check the village at `<prefix>/api/village`.
+- `--themes-dir DIR`: village themes from outside the repo (see below).
 - `--dry-run` prints the unit and the commands and changes nothing.
 
 **Linger:** systemd stops user services when you log out. Pass `--linger` (it
@@ -164,6 +165,8 @@ agents-tui --headless --web-port 7890 --web-bind 127.0.0.1,tailscale --read-only
 ```
 
 An address that can't be bound fails startup and names the address.
+
+`--themes-dir <dir>` loads village themes from outside the repo: each `<dir>/<id>/index.js` is a theme in the Style picker, with no rebuild. The default is `~/.agents-ui/themes/`. `docs/village-themes.md` explains how to write one, starting from `tools/theme-template/`, and how to check it with `node tools/village-tests/theme-check.mjs <dir>`.
 
 To serve the UI behind a reverse proxy at a path prefix, or inside another application's page:
 
