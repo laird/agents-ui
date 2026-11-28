@@ -23,8 +23,8 @@ export function npCrate(c, x, y, kind, pr, sealed, n) {
   detail(c, x, y, d => {
     R(d, 0, 0, CRATE_W, CRATE_H, P.o); R(d, 1, 1, 9, 8, paper);
     for (let k = 2; k < 10; k += 3) R(d, k, 7, 1, 1, SHADE_PAPER);
-    // The bow: two loops either side of a knot.
-    R(d, 2, 1, 3, 1, rib); R(d, 6, 1, 3, 1, rib); R(d, 5, 1, 1, 1, P.o);
+    // The bow: two loops either side of a knot, on a dark band so it shows on paper of its own hue.
+    R(d, 1, 1, 9, 1, SHADE_BAND); R(d, 2, 1, 3, 1, rib); R(d, 6, 1, 3, 1, rib); R(d, 5, 1, 1, 1, P.o);
     // The ribbon round the foot, on a dark band so it shows on any paper.
     R(d, 1, 8, 9, 1, SHADE_BAND);
     if (PRIOCOL[pr]) prioRun(d, 1, 8, 9, pr, PRIOCOL[pr]);

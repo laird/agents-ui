@@ -25,10 +25,12 @@ export const NORTHPOLE = {
   ground: npGround, road: npRoad, yard: npYard, channel: npChannel, tree: npTree, decor: npDecor, border: npBorder,
   /* The port (port.js, #599): wrapped presents for crates, the postal sled
    * bringing new issues, the Sleigh Barn for the quay, and Santa's sleigh,
-   * which flies: it takes off on a release, and flies over the rooftops
-   * between the environment stops (ship.js, voyages.js). */
+   * which flies: it takes off on a release, and travels between the
+   * environment stops in an arc through the air (ship.js, voyages.js). */
   crate: npCrate, supply: npPostSled, quay: npBarn, vessel: npSleigh,
   hold: SLEIGH_HOLD, holdBadge: [21, -12], hull: SLEIGH_HULL, flies: true,
+  // What it throws up taking off (ship.js's puffs): powder snow.
+  steam: [NPC.snowL, NPC.iceL],
 };
 
 registerTheme(NORTHPOLE);
