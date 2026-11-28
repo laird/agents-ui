@@ -1,5 +1,6 @@
 /* The North Pole theme (#596; part 1, the scenery and weather: #597;
  * part 2, the buildings: #598; part 3, the port and presents: #599;
+ * part 4, the people: #600; part 5, its season and sleigh bells: #601;
  * the environment stops as rooftops: #613). */
 import { registerTheme } from '../registry.js';
 import { NPC } from './colours.js';
@@ -26,6 +27,8 @@ export const NORTHPOLE = {
   id: 'northpole', order: 40,
   name: 'North Pole',
   extends: 'medieval',
+  // The default theme from Dec 1 to Jan 6, unless the viewer picked one (season.js, #601).
+  season: { from: '12-01', to: '01-06' },
   pair: 'modern',
   // The keyboard's focus ring (keynav.js): candy red, plain on snow.
   focus: NPC.red,

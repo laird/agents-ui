@@ -4,9 +4,11 @@
 (alongside the TUI) or `--headless` (as a service) and open
 http://127.0.0.1:7878/village.
 
-Pick a style in the title bar: **Medieval village** or **Modern business
-district**. The choice is remembered per browser; `?theme=modern` or
-`?theme=medieval` in a link overrides it. Styles change the art, never the
+Pick a style in the title bar: **Medieval village**, **Modern business
+district**, **Future** or **North Pole**. The choice is remembered per
+browser; `?theme=modern`, `?theme=northpole` and the like in a link override
+it. From December 1 to January 6 (local date) the village opens at the North
+Pole unless you picked a style during that time. Styles change the art, never the
 meaning: lit windows and chimney smoke mean working, "zzz" means idle,
 dust means stalled, fog means unknown.
 

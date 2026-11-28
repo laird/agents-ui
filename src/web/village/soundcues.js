@@ -5,7 +5,8 @@
  * Cues mark transitions only, seen between two polls, never a state that
  * lasts: a bell when more starts waiting on you, thunder when the build
  * breaks, birdsong when it is green again, a ship's horn when a deploy docks
- * at the production (right-most) environment. The first poll of a village
+ * at the production (right-most) environment (sleigh bells at the North
+ * Pole, #601). The first poll of a village
  * only sets the baseline, so opening the page is silent. */
 import { saverSummary } from './saver.js';
 
@@ -59,6 +60,12 @@ export function pickCue(cues, played, now, { gap = 120000, quiet = 15000 } = {})
  * `gain`. All soft: nothing above 0.2. */
 const tone = (at, dur, freq, wave = 'sine', gain = 0.12, to) => ({ at, dur, freq, wave, gain, ...(to ? { to } : {}) });
 const hiss = (at, dur, freq, gain) => ({ at, dur, freq, wave: 'noise', gain });
+/* Sleigh bells: two shakes of small, bright jingles, each a pair of high
+ * partials, ringing a little longer at the end of each shake. */
+const jingles = () => [0, 0.55].flatMap(t => [0, 0.07, 0.13, 0.2, 0.26, 0.31].flatMap((at, i) => {
+  const f = [2637, 3136, 2794, 3520, 2960, 3322][i], dur = i === 5 ? 0.5 : 0.16;
+  return [tone(t + at, dur, f, 'triangle', 0.06), tone(t + at, dur * 0.7, f * 2.76, 'sine', 0.02)];
+}));
 const chirps = (base, wave) => [0, 0.18, 0.5, 0.66, 1.1].map((at, i) => tone(at, 0.12, base + i * 120, wave, 0.06, base + 700 + i * 90));
 
 export const CUE_SOUNDS = {
@@ -81,6 +88,10 @@ export const CUE_SOUNDS = {
     horn: [tone(0, 1.5, 220, 'sawtooth', 0.05, 330), tone(0.1, 1.4, 110, 'sine', 0.08)],
   },
 };
+/* The North Pole is the Medieval village under snow, so it keeps its bell,
+ * thunder and birdsong; a release, Santa's sleigh taking off, rings sleigh
+ * bells instead of a ship's horn (#601). */
+CUE_SOUNDS.northpole = { ...CUE_SOUNDS.medieval, horn: jingles() };
 
 /* The theme's set; another theme falls back to the medieval one. */
 export const cueSounds = theme => CUE_SOUNDS[theme] || CUE_SOUNDS.medieval;
