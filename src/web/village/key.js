@@ -65,7 +65,7 @@ const PLACE_ART = {
   docks: c => { state.T.dock(c, 0, 6, 20); ['bug', 'feature', 'tests'].forEach((k, j) => state.T.crate(c, 2 + j * 6, 0, k, null)); },
   board: c => state.T.board(c, 0, 0, [{ label: 'needs-design' }, { label: 'proposal' }]),
   gatehouse: c => state.T.gatehouse(c, KEY_GATE, 0, new Set([1])),
-  quay: c => { state.T.dock(c, 0, 6, 20); [0, 1, 2].forEach(j => state.T.crate(c, 2 + j * 6, 0, 'workshop', null, true)); },
+  quay: c => { (state.T.quay ? state.T.quay(c, 0, 6, 20) : state.T.dock(c, 0, 6, 20)); [0, 1, 2].forEach(j => state.T.crate(c, 2 + j * 6, 0, 'workshop', null, true)); },
   lock: c => state.T.gate(c, 0, 0, false, STOPCOL[0]),
   harbour: c => state.T.destination(c, 0, 0, 0, false),
   env: c => { envSign(c, 0, 0); envShed(c, 18, 4, 26, 18); },

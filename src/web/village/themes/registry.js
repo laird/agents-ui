@@ -42,6 +42,9 @@
  *            #607), drawn on the 2× detail grid `d` over GHOST_SHEET
  *            (ghostmarks.js), 12×14 detail pixels; `t` animates it, and
  *            state.reduce must hold it still.
+ *   quay(c, x, y, w)   the quay's landing (ship.js), where landed work
+ *            waits: w scene pixels wide, 7 tall. Optional: a theme without
+ *            one draws its dock there.
  * The economy buildings (#608, each theme's economy.js), all on the 2×
  * detail grid `d`:
  *   almanac  { look, head(d, W, look), bar(d, look, ry, bar) }: the almanac

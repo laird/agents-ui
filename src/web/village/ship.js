@@ -76,11 +76,13 @@ function releaseName(v, s) {
 
 /* ---------- Drawing ---------- */
 const NONE = new Set();
+/* The quay's landing: the theme's own (the North Pole's Sleigh Barn), else its dock. */
+export const quay = (c, x, y, w) => (state.T.quay ? state.T.quay(c, x, y, w) : state.T.dock(c, x, y, w));
 /* The canal, and the quay's landing beside the road. */
 registerLayer({ z: 30, draw(c, { v, lay }, t) {
   const { W, roadX, quayY, canalY } = lay;
   state.T.channel(c, roadX - 16, canalY, W - roadX + 16, 14, t, 0.6); tap(roadX - 16, canalY, W - roadX + 16, 14, { kind: 'canal' });
-  state.T.dock(c, roadX - 4, quayY + 1, 22); if (v.plane !== 'runtime') tap(roadX - 4, quayY - 16, 22, 24, { kind: 'quay' });
+  quay(c, roadX - 4, quayY + 1, 22); if (v.plane !== 'runtime') tap(roadX - 4, quayY - 16, 22, 24, { kind: 'quay' });
 } });
 /* Crates at the quay. Work carried, afloat, on a barge or on the ship is not drawn here. */
 registerLayer({ z: 80, draw(c, scene) {

@@ -18,6 +18,7 @@ const { THEMES } = await import(V + 'themes/registry.js');
 await import(V + 'themes/medieval/index.js');
 await import(V + 'themes/modern/index.js');
 await import(V + 'themes/future/index.js');
+await import(V + 'themes/northpole/index.js');
 
 /* A canvas of detail pixels: fillRect lands on a grid through the transform
  * (scale and translate only, as the village uses). */
@@ -56,7 +57,7 @@ function readNumber(c, len, [ink, light]) {
   }).join('');
 }
 /* Each theme's ink, and the light ink of the reversed-out middle digit. */
-const INK = { medieval: ['#202030', '#e8dcc0'], modern: ['#202030', '#f8f8f8'], future: ['#1c2140', '#40e0f0'] };
+const INK = { medieval: ['#202030', '#e8dcc0'], modern: ['#202030', '#f8f8f8'], future: ['#1c2140', '#40e0f0'], northpole: ['#202030', '#f8fbff'] };
 
 for (const [name, T] of Object.entries(THEMES)) {
   test(`${name}: the issue number is stencilled on the crate and reads back`, () => {
