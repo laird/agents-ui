@@ -6,8 +6,8 @@ import { dockLayout, isPhone, keyboardUp, KEYBOARD_MIN, MAP_MIN, STRIP_H } from 
 
 const ASPECT = 180 / 320; // a 320×180 scene
 
-test('a desktop keeps the floating window, no taller than half the window', () => {
-  assert.deepEqual(dockLayout({ width: 1440, height: 900, open: true }), { mode: 'float', panelMax: 450 });
+test('a desktop keeps the floating window', () => {
+  assert.deepEqual(dockLayout({ width: 1440, height: 900, open: true }), { mode: 'float' });
   assert.equal(isPhone(1440, 900), false);
   assert.equal(isPhone(768, 1024), false, 'a tablet held upright floats too');
 });

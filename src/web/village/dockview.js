@@ -8,7 +8,7 @@
  * Fit (dockPanels.js) refits on the viewport's resize, so it follows by itself. */
 import { dockLayout, keyboardUp } from './docklayout.js';
 import { chatPanel, chatOutput } from './chat.js';
-import { dialog } from './dialogs.js';
+import { dialog, markSubject } from './dialogs.js';
 import { cv } from './layout.js';
 import { fit } from './panels.js';
 import { placeOverlays } from './registry.js';
@@ -17,16 +17,22 @@ const dockRoot = document.documentElement, dockVV = window.visualViewport;
 const dockPanels = [dialog, chatPanel];
 /* The tallest the visual viewport has been at this width: the height with no
  * keyboard, on iOS (which never resizes the page) and Android (which does). */
-let dockFullH = 0, dockFullW = 0;
+let dockFullH = 0, dockFullW = 0, dockBarH = 0;
+/* A panel docks when it is open, and not a dialog a mouse hover opened. */
+const dockOpen = p => !p.hidden && !p.dataset.hover;
 const dockTyping = el => !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && dockPanels.some(p => p.contains(el));
 
 function applyDock() {
+  // Pinch-zoomed: the visual viewport is the zoomed view, not the room the keyboard leaves.
+  if (dockVV && Math.abs((dockVV.scale || 1) - 1) > 0.01) return;
   const width = window.innerWidth, vvHeight = dockVV ? dockVV.height : window.innerHeight, vvTop = dockVV ? dockVV.offsetTop : 0;
   if (Math.abs(width - dockFullW) > 50) { dockFullW = width; dockFullH = 0; } // turned round
   dockFullH = Math.max(dockFullH, vvHeight, window.innerHeight);
-  const open = dockPanels.some(p => !p.hidden), keyboard = keyboardUp(dockFullH, vvHeight, dockTyping(document.activeElement));
+  const open = dockPanels.some(dockOpen), keyboard = keyboardUp(dockFullH, vvHeight, dockTyping(document.activeElement));
+  // The bar's height, measured while it shows (the keyboard hides it).
   const bar = document.querySelector('.bar');
-  const chrome = (bar ? bar.offsetHeight + 10 : 0) + 24; // the bar and its margin, the page's padding
+  if (bar && !dockRoot.classList.contains('kb-up')) dockBarH = bar.offsetHeight;
+  const chrome = (bar ? dockBarH + 10 : 0) + 24; // the bar and its margin, the page's padding
   const L = dockLayout({ width, height: dockFullH, vvHeight, vvTop, open, keyboard, chrome,
     aspect: cv.width ? cv.height / cv.width : 0, pad: 28 });
   const docked = L.mode === 'dock', wasKb = dockRoot.classList.contains('kb-up'), mapWas = dockRoot.style.getPropertyValue('--map-h');
@@ -42,6 +48,7 @@ function applyDock() {
   const mapNow = docked ? L.map + 'px' : '';
   if (mapNow !== mapWas) {
     if (!docked) dockRoot.style.removeProperty('--map-h');
+    if (!open) markSubject(''); // nothing open: no house to ring next time
     if (!cv.hidden) { fit(); placeOverlays(); }
   }
   // The keyboard just came up: the latest lines, just above the input.
@@ -56,6 +63,6 @@ document.addEventListener('focusin', dockSoon);
 document.addEventListener('focusout', dockSoon);
 if (typeof MutationObserver === 'function') {
   const dockWatcher = new MutationObserver(dockSoon);
-  dockPanels.forEach(p => dockWatcher.observe(p, { attributes: true, attributeFilter: ['hidden'] }));
+  dockPanels.forEach(p => dockWatcher.observe(p, { attributes: true, attributeFilter: ['hidden', 'data-hover'] }));
 }
 applyDock();

@@ -86,9 +86,9 @@
   .dialog .links a:hover { filter: brightness(1.1); }
   /* The chat panel (#566, chat.js): over the map, a session's output and a line to type into it. */
   /* A corner window no taller than half the window (#595), so the map stays usable; – shrinks it to its title. */
-  .chat { position: fixed; right: 16px; bottom: 24px; width: min(640px, calc(100vw - 32px)); max-height: 50vh; max-height: 50dvh; padding: 12px 14px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
+  .chat { position: fixed; right: 16px; bottom: 24px; width: min(640px, calc(100vw - 32px)); max-height: 50vh; max-height: 50dvh; overflow: hidden; padding: 12px 14px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
   .chat h2 { margin: 0 56px 0 0; font: 700 15px var(--mono); color: var(--gold); }
-  .chat pre { margin: 0; flex: 1; min-height: 160px; max-height: 50vh; overflow: auto; font: 13px/1.35 var(--mono); color: var(--ink); background: rgba(0,0,0,.35); padding: 8px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat pre { margin: 0; flex: 1; min-height: min(160px, 15dvh); max-height: 50vh; overflow: auto; font: 13px/1.35 var(--mono); color: var(--ink); background: rgba(0,0,0,.35); padding: 8px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .chat .chat-close { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--ink); font: 700 16px var(--mono); cursor: pointer; }
   .chat .chat-warn { margin: 0; font: 700 13px var(--mono); color: #f86868; }
   .chat form { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -110,10 +110,12 @@
   html.docked .dialog, html.docked .chat { position: relative; left: auto; right: auto; bottom: auto; transform: none; width: auto; max-height: none; flex: 1 1 0; min-height: 0; overflow: auto; margin-top: 6px; }
   html.docked .chat pre { min-height: 3em; max-height: none; }
   html.docked .chat .chat-min { display: none; }
+  /* The stage's strips would take the docked map's room. */
+  html.docked .fstrip, html.docked .minimap { display: none; }
   /* The house the panel is about, ringed on the shrunk map. */
   html.docked .hk.subject { opacity: 1; outline: 3px solid var(--focus, var(--gold)); outline-offset: 1px; box-shadow: 0 0 0 5px rgba(6,8,20,.85); }
   /* The keyboard is up: no bar, the map a strip, the panel's latest lines over the input. */
-  html.kb-up .bar, html.kb-up .fstrip, html.kb-up .minimap, html.kb-up .alabels { display: none; }
+  html.kb-up .bar, html.kb-up .alabels, html.kb-up .legend { display: none; }
   html.kb-up:not(.screensaver) body { padding-top: 4px; }
   html.kb-up .chat h2 { display: none; }
   .dialog .attach-cmds { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }

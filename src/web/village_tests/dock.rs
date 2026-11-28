@@ -22,7 +22,7 @@ fn village_panels_dock_on_a_phone() {
     assert!(css.contains("html.docked:not(.screensaver) body { position: fixed; left: 0; right: 0; top: var(--vv-top, 0); height: var(--vv-h, 100dvh);"));
     assert!(css.contains("html.docked:not(.screensaver) .stage { display: flex; flex: 0 0 var(--map-h); min-height: 0; }"));
     assert!(css.contains("html.docked .dialog, html.docked .chat { position: relative;"), "in the page's flow, not floating");
-    assert!(css.contains("html.kb-up .bar, html.kb-up .fstrip, html.kb-up .minimap, html.kb-up .alabels { display: none; }"));
+    assert!(css.contains("html.kb-up .bar, html.kb-up .alabels, html.kb-up .legend { display: none; }"));
     assert!(css.contains("html.docked .hk.subject { opacity: 1;"), "the house the panel is about is ringed");
     // A wide screen keeps the corner window, at most half the window tall, and it minimises.
     assert!(css.contains("max-height: 50vh; max-height: 50dvh;"));
@@ -31,8 +31,13 @@ fn village_panels_dock_on_a_phone() {
     // Fit shrinks the whole map into the room above a docked panel.
     let panels = village_asset("panels.js").unwrap().1;
     assert!(panels.contains("|| document.documentElement.classList.contains('docked');"));
+    // A hover's dialog never docks (the map would move from under the pointer),
+    // and a docked map ignores the saved zoom, so the whole village shows.
+    assert!(view.contains("const dockOpen = p => !p.hidden && !p.dataset.hover;"));
+    assert!(panels.contains("if (state.screensaver || document.documentElement.classList.contains('docked')) return f;"));
     // The last thing clicked is marked, so the ring finds it.
     let dialogs = village_asset("dialogs.js").unwrap().1;
+    assert!(dialogs.contains("if (info) { openInfo(info); hovered = true; dialog.dataset.hover = '1'; }"));
     assert!(dialogs.contains("markSubject(sc && sc.v ? `${sc.v.project}|${keyOf(o)}` : '');"));
     assert!(dialogs.contains("b.classList.toggle('subject', key === subject);"));
     // Android resizes the page for its keyboard; iOS overlays it either way.

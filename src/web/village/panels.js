@@ -43,7 +43,8 @@ function fitScale() {
 /* The map's scale in scene pixels: Fit's, or whole steps from it. */
 function zoomedScale() {
   const f = fitScale();
-  if (state.screensaver) return f;
+  // Docked (#595): the whole map in the room above the panel, whatever the saved zoom.
+  if (state.screensaver || document.documentElement.classList.contains('docked')) return f;
   return zoom ? Math.max(Math.min(1, f), Math.min(ZOOM_MAX_SCALE, Math.max(1, Math.floor(f)) + zoom)) : f;
 }
 /* The same, in CSS pixels per canvas pixel. */

@@ -26,8 +26,6 @@ export const KEYBOARD_MIN = 120;
 export const MAP_MIN = 120;
 export const STRIP_H = 72;
 export const MAP_SHARE = 0.5;
-/* A floating window's tallest, as a share of the window. */
-export const FLOAT_SHARE = 0.5;
 
 export const isPhone = (width, height) => width < NARROW_W || Math.min(width, height) < PHONE_SHORT;
 
@@ -42,12 +40,13 @@ export const keyboardUp = (fullHeight, vvHeight, typing) => !!typing && fullHeig
  *   chrome    the height of what sits above the map (the bar, padding)
  *   aspect    the map's height over its width, so it gets no more room
  *             than it can fill; pad is the stage's own frame around it
- * Returns { mode: 'float', panelMax } on a wide screen, { mode: 'page' } on a
+ * Returns { mode: 'float' } on a wide screen (village.css caps the corner
+ * chat at half the window), { mode: 'page' } on a
  * phone with nothing open, and otherwise { mode: 'dock', top, height, map,
  * dock, keyboard, chrome }: the page's box (the visual viewport), the map's
  * height, the panel's, and whether the bar shows (chrome 0: hidden). */
 export function dockLayout({ width, height, vvHeight = height, vvTop = 0, open = false, keyboard = false, chrome = 0, aspect = 0, pad = 0 }) {
-  if (!isPhone(width, height)) return { mode: 'float', panelMax: Math.floor(height * FLOAT_SHARE) };
+  if (!isPhone(width, height)) return { mode: 'float' };
   if (!open) return { mode: 'page' };
   const top = Math.max(0, Math.round(vvTop)), box = Math.max(0, Math.floor(vvHeight));
   if (keyboard) {

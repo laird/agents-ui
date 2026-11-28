@@ -186,6 +186,7 @@ export function goBack() {
  * instead of clearing it as a fresh root normally does. */
 export function openInfo(info, keepHistory) {
   if (!keepHistory) previous = null;
+  delete dialog.dataset.hover;
   current = info;
   backBtn.hidden = !previous;
   document.getElementById('d-title').textContent = info.title;
@@ -250,7 +251,8 @@ function hoverTo(h) {
     if (h) {
       if (!dialog.hidden && !hovered) return;
       const info = explain(h.o, h.sc, h.theme);
-      if (info) { openInfo(info); hovered = true; }
+      // Marked (#595): a hover's dialog never docks, or docking would move the map from under the pointer.
+      if (info) { openInfo(info); hovered = true; dialog.dataset.hover = '1'; }
     } else if (hovered) { dialog.hidden = true; hovered = false; }
   }, h ? 120 : 250);
 }
@@ -284,7 +286,7 @@ const keyOf = o => [o.kind, o.i ?? '', o.n ?? '', o.at ?? '', o.who ?? '', o.hou
 /* What was last clicked: its target is marked, and a docked panel (#595,
  * village.css) rings it, so the house a phone's panel is about stays found. */
 let subject = '';
-function markSubject(key) {
+export function markSubject(key) {
   subject = key;
   for (const [k, b] of kbuttons) b.classList.toggle('subject', k === key);
 }
