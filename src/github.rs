@@ -567,7 +567,7 @@ impl FeatureLinks {
         let due = |p: &Parent, ttl: Duration, closed: bool| {
             self.cache.lock().ok().is_none_or(|c| match c.get(&(repo.to_path_buf(), p.number)) {
                 None => true,
-                Some(e) if e.retry => e.at.elapsed() >= if p.subs { RETRY } else { SEARCH_TTL },
+                Some(e) if e.retry => e.at.elapsed() >= if p.subs { RETRY.min(ttl) } else { SEARCH_TTL },
                 Some(e) => e.at.elapsed() >= ttl || (closed && e.updated != p.updated),
             })
         };
@@ -619,7 +619,7 @@ impl FeatureLinks {
     #[cfg(test)]
     pub(crate) fn age(&self, repo: &Path, parent: u32, by: Duration) {
         if let Some(e) = self.cache.lock().unwrap().get_mut(&(repo.to_path_buf(), parent)) {
-            e.at -= by;
+            e.at = e.at.checked_sub(by).unwrap_or(e.at);
         }
     }
 

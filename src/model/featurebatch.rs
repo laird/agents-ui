@@ -117,8 +117,9 @@ pub fn batch_args(parents: &[Parent]) -> Vec<String> {
 
 /// Each answered parent's link from a batch's response, in the parents'
 /// order: `None` for one that isn't a feature. A parent GitHub didn't answer
-/// (its issue alias null, or its search refused: `gh` reports the errors and
-/// still returns the rest) is left out, so what was read before stands.
+/// (its issue alias null, its sub-issues null, or its search refused: `gh`
+/// reports the errors and still returns the rest) is left out, so what was
+/// read before stands.
 /// `None` for the whole batch when the response has no repository.
 pub fn batch_links_from_json(bytes: &[u8], parents: &[Parent]) -> Option<Vec<(u32, Option<FeatureLink>)>> {
     let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
