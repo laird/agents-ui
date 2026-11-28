@@ -12,8 +12,6 @@ import { bitmap } from './glyphs2x.js';
 import { speech } from './scenery.js';
 import { person } from './people.js';
 import { registerKey, registerLabels, registerLayer, tap } from './registry.js';
-import { MODERN } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 import { limited, signWords, villageLimit } from './limits.js';
 
 /* The well's footprint in scene pixels, and where it stands by a lot. */
@@ -23,32 +21,11 @@ export const AT_WELL = { dx: 2, dy: 8 };
 /* The hourglass in the worker's bubble: 10 by 10 detail pixels. */
 export const HOURGLASS = ['##########', '.#......#.', '..#....#..', '...#..#...', '....##....', '....##....', '...#..#...', '..#.##.#..', '.#.####.#.', '##########'];
 export const LIMIT_COL = '#3890e0';
-const WELL_ROOF = '#c04830', WELL_ROOF_D = '#802818';
 
 /* A dry well 6×8 at scene (x, y): a stone ring with nothing in it, a roof on
  * two posts, the bucket hauled up empty. A dry pump in the other themes. */
 export function well(c, x, y, theme = state.T) {
-  detail(c, x, y, d => {
-    if (theme === MODERN || theme === FUTURE) {
-      // A pump: a body, a spout with no drip, the hose hung on its side.
-      const body = theme === FUTURE ? '#262b4c' : '#a8a8b0', lit = theme === FUTURE ? '#40e0f0' : P.white;
-      px(d, 2, 1, 8, 15, P.o); px(d, 3, 2, 6, 13, body);
-      px(d, 4, 3, 4, 3, P.o); px(d, 5, 4, 2, 1, lit);
-      px(d, 9, 5, 3, 2, P.o); px(d, 10, 7, 1, 5, P.o);
-      px(d, 1, 15, 10, 1, P.o);
-      return;
-    }
-    // A red gabled roof.
-    px(d, 4, 0, 4, 1, P.o); px(d, 2, 1, 8, 1, P.o); px(d, 0, 2, 12, 2, P.o);
-    px(d, 4, 1, 4, 1, WELL_ROOF); px(d, 1, 2, 10, 1, WELL_ROOF); px(d, 1, 3, 10, 1, WELL_ROOF_D);
-    // Its posts, the rope, and the bucket hauled up empty.
-    px(d, 1, 4, 2, 6, P.o); px(d, 9, 4, 2, 6, P.o); px(d, 1, 4, 1, 6, P.wood); px(d, 9, 4, 1, 6, P.wood);
-    px(d, 6, 4, 1, 2, P.woodL); px(d, 4, 6, 4, 3, P.o); px(d, 5, 6, 2, 2, P.wood);
-    // The stone ring, its mouth dark and dry.
-    px(d, 0, 9, 12, 7, P.o); px(d, 1, 10, 10, 5, P.stone); px(d, 1, 10, 10, 1, P.stoneL);
-    px(d, 2, 10, 8, 2, '#1a1410');
-    [[3, 13], [7, 13], [5, 14], [9, 14]].forEach(([bx, by]) => px(d, bx, by, 1, 1, P.stoneD));
-  });
+  detail(c, x, y, d => theme.well(d));
 }
 
 /* The hourglass bubble over a limited worker. */

@@ -41,7 +41,28 @@
  *   ghost    ghost(d, t): a flaky test's ghost at the merge gate (ghosts.js,
  *            #607), drawn on the 2× detail grid `d` over GHOST_SHEET
  *            (ghostmarks.js), 12×14 detail pixels; `t` animates it, and
- *            state.reduce must hold it still. */
+ *            state.reduce must hold it still.
+ * The economy buildings (#608, each theme's economy.js), all on the 2×
+ * detail grid `d`:
+ *   almanac  { look, head(d, W, look), bar(d, look, ry, bar) }: the almanac
+ *            (almanac.js). look: { name, rim, rimL, head, row, alt, now,
+ *            grid, bar, barL } colours, name its label; head marks the
+ *            panel's head, W detail pixels wide; bar draws one day's landed
+ *            work along the row at ry, `bar` pixels long. The bounce pips,
+ *            the revert cross and today's glint are the almanac's own.
+ *   counting { look, roof(d, k), trim(d, k) }: the counting house
+ *            (countinghouse.js). look: { name, wall, wallD, roof, roofD,
+ *            trim, glass, coin, board, bar, door }; roof and trim draw the
+ *            roof and the walls' beams or columns in those colours (k).
+ *   coins(d, n, s)   a house's token use (coins.js): `n` of s.max coins,
+ *            s.w wide, s.rows rows each, standing on row s.base. n must read
+ *            as a height: one more coin, or a fuller meter, per doubling.
+ *   barrel(d, level, s)   a house's context (barrels.js): the container,
+ *            s.w × s.h, calling level() to draw the fill in its window
+ *            (x 2-5, rows 2-13). The fill's colour and its flash at 95% are
+ *            the barrel's own, and must show.
+ *   well(d)  a worker held by a usage limit (well.js): a dry well or pump,
+ *            12×16, with nothing coming out of it. */
 export const THEMES = {};
 
 /* A theme that extends another: its own slots, and the parent's for the

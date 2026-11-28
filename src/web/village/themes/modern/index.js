@@ -10,6 +10,7 @@ import { GHOST_SHEET } from '../../ghostmarks.js';
 import { MODERN_PEOPLE } from './people.js';
 import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './houses.js';
 import { modernGate, modernPad, modernRocket, modernTruck } from './port.js';
+import { MODERN_ECONOMY } from './economy.js';
 
 /* A manhole cover, 5 detail pixels square: a dark rim, a lit edge on top
  * and a cross-hatch in the iron. */
@@ -21,6 +22,8 @@ function manhole(g, x, y) {
 /* The theme's colours, kept with its offices (houses.js). */
 export const M = MC;
 export const MODERN = {
+  // The almanac, counting house, coins, barrels and well (#608, economy.js).
+  ...MODERN_ECONOMY,
   id: 'modern', order: 20,
   name: 'Modern business district',
   pair: 'medieval',

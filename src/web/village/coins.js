@@ -10,11 +10,8 @@
  * worth a look; it pairs with the context barrel (barrels.js). Drawn at 2×:
  * tools/village-tests/coins.test.mjs paints it under node. */
 import { state } from './state.js';
-import { P, R } from './palette.js';
 import { detail } from './detail.js';
 import { registerKey, registerLayer, tap } from './registry.js';
-import { MODERN, M } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 
 /* The tallest stack, and the use that earns the first coin. */
 export const COIN_MAX = 8, COIN_FIRST = 1e6;
@@ -59,29 +56,9 @@ export const COIN_W = 6, COIN_ROWS = 2;
 export function coins(c, x, y, n, theme = state.T) {
   if (!n) return;
   detail(c, x, y, d => {
-    const base = COIN_MAX * 2; // detail rows to the ground
-    if (theme === MODERN) {
-      // A parking meter: a post, a head whose window fills with the count.
-      R(d, 2, base - 6, 2, 6, M.steelD);
-      R(d, 0, base - 6 - COIN_MAX * COIN_ROWS / 2 - 3, COIN_W, COIN_MAX * COIN_ROWS / 2 + 3, P.o);
-      const top = base - 6 - COIN_MAX * COIN_ROWS / 2 - 2;
-      R(d, 1, top, 4, COIN_MAX, M.steel);
-      R(d, 1, top + COIN_MAX - n, 4, n, '#f0c020');
-      R(d, 1, top + COIN_MAX - n, 4, 1, 'rgba(255,255,255,.45)');
-      return;
-    }
-    for (let k = 0; k < n; k++) {
-      const y0 = base - (k + 1) * COIN_ROWS, wob = k % 2; // a hand-made stack leans a little
-      if (theme === FUTURE) {
-        // A credit chip: dark rim, a cyan core lit along its top.
-        R(d, wob, y0, COIN_W - 1, COIN_ROWS, P.o);
-        R(d, wob + 1, y0, COIN_W - 3, 1, '#40e0f0');
-      } else {
-        // A gold coin, edge-on: a dark rim under a bright face.
-        R(d, wob, y0, COIN_W - 1, COIN_ROWS, '#8a5a10');
-        R(d, wob + 1, y0, COIN_W - 3, 1, '#f0c020');
-      }
-    }
+    // Each theme's stack (its `coins` slot, themes/<id>/economy.js), on the
+    // ground COIN_MAX * 2 detail rows down.
+    theme.coins(d, n, { base: COIN_MAX * 2, w: COIN_W, rows: COIN_ROWS, max: COIN_MAX });
   });
 }
 

@@ -10,8 +10,6 @@ import { state } from './state.js';
 import { P, R, blink } from './palette.js';
 import { detail } from './detail.js';
 import { registerKey, registerLayer, tap } from './registry.js';
-import { MODERN, M } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 import { fxContext, fxOn } from './controlfx.js';
 
 export const CTX_WARN = 70, CTX_FULL = 90, CTX_WEDGE = 95;
@@ -44,28 +42,9 @@ export function barrel(c, x, y, pct, t, theme = state.T) {
   const flash = pct >= CTX_WEDGE && !state.reduce && blink(t, 300);
   const col = flash ? P.white : contextColour(pct);
   detail(c, x, y, d => {
-    if (theme === FUTURE) {
-      // A battery: a cap on top, cells lit from the bottom, a glint down its side.
-      R(d, 2, -2, 4, 2, P.o); R(d, 3, -1, 2, 1, '#40e0f0');
-      R(d, 0, 0, BARREL_W, BARREL_H, P.o); R(d, 1, 1, 6, 14, '#262b4c'); R(d, 1, 1, 1, 14, '#3a4070');
-      barrelLevel(d, fill, col);
-      // A dim line between cells, as on a battery's charge meter.
-      for (let k = 5; k < 14; k += 3) R(d, 2, k, 4, 1, 'rgba(18,14,42,.35)');
-    } else if (theme === MODERN) {
-      // A fuel gauge on a post: a steel frame, the level in its window, ticks up the side.
-      R(d, 0, 0, BARREL_W, BARREL_H, P.o); R(d, 1, 1, 6, 14, M.steel); R(d, 2, 2, 4, 12, M.steelD);
-      R(d, 1, 1, 6, 1, P.stoneL);
-      barrelLevel(d, fill, col);
-      [5, 8, 11].forEach(k => R(d, 6, k, 1, 1, P.white));
-    } else {
-      // A wooden barrel, bellied: the level showing through its staves, two iron hoops.
-      R(d, 1, 0, 6, BARREL_H, P.o); R(d, 0, 2, BARREL_W, 12, P.o);
-      R(d, 2, 1, 4, 14, P.wood); R(d, 1, 2, 6, 12, P.wood);
-      R(d, 1, 2, 1, 12, P.woodD); R(d, 6, 2, 1, 12, P.woodD); R(d, 4, 2, 1, 12, P.woodD);
-      barrelLevel(d, fill, col);
-      [3, 11].forEach(hy => { R(d, 0, hy, 2, 2, P.stoneD); R(d, 6, hy, 2, 2, P.stoneD); R(d, 0, hy, 2, 1, P.stone); R(d, 6, hy, 2, 1, P.stone); });
-      R(d, 2, 1, 4, 1, P.woodL);
-    }
+    // Each theme's barrel (its `barrel` slot, themes/<id>/economy.js), with
+    // the level drawn in its window.
+    theme.barrel(d, () => barrelLevel(d, fill, col), { w: BARREL_W, h: BARREL_H });
   });
 }
 

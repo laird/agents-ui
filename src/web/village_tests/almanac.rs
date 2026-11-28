@@ -24,8 +24,10 @@ fn village_draws_the_almanac_from_the_github_summary() {
     assert!(alm.contains("registerHit({ kind: 'almanac', dialog(o, sc, theme) {"));
     assert!(!alm.contains("key: false"));
     // In each theme's own words, with a label and a Key row.
-    for name in ["Almanac field", "Throughput chart", "Holo-graph"] {
-        assert!(alm.contains(&format!("name: '{name}'")), "no {name}");
+    // (each theme's `almanac` slot, themes/<id>/economy.js, #608)
+    for (dir, name) in [("medieval", "Almanac field"), ("modern", "Throughput chart"), ("future", "Holo-graph")] {
+        let eco = village_asset(&format!("themes/{dir}/economy.js")).unwrap().1;
+        assert!(eco.contains(&format!("name: '{name}'")), "no {name}");
     }
     assert!(alm.contains("registerLabels((sc, theme) => {"));
     assert!(alm.contains("registerKey({ group: 'other', order: 60, rows: theme => ["));

@@ -10,6 +10,7 @@ import { bricks, lobes, pixmap, px } from '../../art2x.js';
 import { registerTheme } from '../registry.js';
 import { GHOST_SHEET } from '../../ghostmarks.js';
 import { MEDIEVAL_PEOPLE } from './people.js';
+import { MEDIEVAL_ECONOMY } from './economy.js';
 
 /* ---------- Decoration ----------
  * Free ground is never left bare: bushes, flowerbeds, rocks, hay and
@@ -145,6 +146,8 @@ function gatehouse(c, g, t, busy) {
 }
 
 export const MEDIEVAL = {
+  // The almanac, counting house, coins, barrels and well (#608, economy.js).
+  ...MEDIEVAL_ECONOMY,
   id: 'medieval', order: 10,
   name: 'Medieval village',
   // In a world the platform is drawn in another theme, so the two read apart.

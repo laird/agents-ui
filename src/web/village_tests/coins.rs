@@ -13,8 +13,12 @@ fn houses_show_their_token_use() {
     assert!(coins.contains("if (!lot || !n) return;"));
     // A click on the stack opens its house.
     assert!(coins.contains("{ kind: 'house', i }"));
-    // Every theme draws it.
-    assert!(coins.contains("if (theme === MODERN) {") && coins.contains("if (theme === FUTURE) {"));
+    // Every theme draws it, in its own `coins` slot (#608).
+    assert!(coins.contains("theme.coins(d, n, { base: COIN_MAX * 2, w: COIN_W, rows: COIN_ROWS, max: COIN_MAX });"));
+    for dir in ["medieval", "modern", "future"] {
+        let eco = village_asset(&format!("themes/{dir}/economy.js")).unwrap().1;
+        assert!(eco.contains("coins(d, n, s) {"), "{dir} draws no coins");
+    }
     // The house dialog says today's use and its issue's.
     let lifecycle = village_asset("lifecycle.js").unwrap().1;
     assert!(lifecycle.contains("import { tokenWords } from './coins.js';"));

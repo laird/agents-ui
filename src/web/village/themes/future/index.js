@@ -10,6 +10,7 @@ import { GHOST_SHEET } from '../../ghostmarks.js';
 import { ROBOTS } from './robots.js';
 import { FB, futureBoard, futureDock, futureHall, futureScaffold } from './buildings.js';
 import { futureCargo, futureGate, futurePort, futureShuttle } from './port.js';
+import { FUTURE_ECONOMY } from './economy.js';
 /* ---------- Future ----------
  * A space station worked by little robots: deck plates for ground, light-
  * strip walkways for roads, a plasma canal, habitat pods with portholes. It
@@ -44,6 +45,8 @@ function mushroom(g, x, y, w, stem, cols) {
   if (w >= 8) { px(g, x + w - 3, y + 2, 1, 1, cols.light); px(g, x + (w >> 1), y + 1, 1, 1, cols.light); }
 }
 export const FUTURE = {
+  // The almanac, counting house, coins, barrels and well (#608, economy.js).
+  ...FUTURE_ECONOMY,
   id: 'future', order: 30,
   name: 'Future',
   pair: 'modern',
