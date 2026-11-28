@@ -35,6 +35,7 @@
  *            body: four 8×12 body templates in people.js's letters (unless draw);
  *            dress: { cloth, accent, legs, mayor: { c, C, t, p } } colours;
  *            sash: the manager wears a sash (Medieval);
+ *            mayorBody: the manager's own 8×12 template (North Pole's Santa);
  *            draw(c, x, y, seed, h, kind, opts): draws the figure itself
  *              instead (Future's robots and drones). It must keep the poses
  *              (stand, work, wave, carry, sit) and the status language:

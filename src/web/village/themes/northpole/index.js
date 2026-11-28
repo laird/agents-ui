@@ -4,6 +4,7 @@ import { registerTheme } from '../registry.js';
 import { NPC } from './colours.js';
 import { npBorder, npChannel, npDecor, npGround, npRoad, npTree, npYard } from './scenery.js';
 import { NORTHPOLE_WEATHER } from './world.js';
+import { NORTHPOLE_PEOPLE } from './people.js';
 import { SLEIGH_HOLD, SLEIGH_HULL, npBarn, npCrate, npPostSled, npSleigh } from './port.js';
 import { NPB, npBoard, npDock, npHall } from './buildings.js';
 import { npGatehouse, npHarbour, npRework } from './station.js';
@@ -11,8 +12,8 @@ import { NORTHPOLE_ECONOMY } from './economy.js';
 /* ---------- North Pole ----------
  * The village at the mythical North Pole: snow for ground, packed-snow
  * roads, frozen rivers, an Arctic sea, snowy pines with fairy lights. It
- * extends the Medieval theme (registry.js): every slot it doesn't draw yet
- * (the elves, #600) is the village's.
+ * extends the Medieval theme (registry.js): every slot it doesn't draw
+ * is the village's. Its elves and Santa: people.js (#600).
  * Its buildings (buildings.js, station.js, economy.js, sign.js): elf
  * workshops, Santa's Workshop, Santa's List, the Mailroom, the Wrapping
  * Station, the Great Tree on an ice quay, the reindeer paddock and Mrs.
@@ -45,6 +46,8 @@ export const NORTHPOLE = {
   rework: npRework,
   // The Great Tree, where the lighthouse stands: labels keep off it.
   towers: [[25, -60, 13, 42]],
+  // Elves for the workers and sub-agents, Santa for the manager (people.js, #600).
+  people: NORTHPOLE_PEOPLE,
 };
 
 registerTheme(NORTHPOLE);

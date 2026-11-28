@@ -17,7 +17,9 @@ export const SUB_PROPS = {
     // A folded street map: roads, a park, a pin.
     modern: ['oooooo', 'owbwGo', 'obbbbo', 'owbwwo', 'oGbwwo', 'owbwro', 'oooooo'],
     // A holo-map on an emitter, a pin on it.
-    future: ['oooooo', 'ocCcco', 'oCcmCo', 'occCco', 'oooooo', '..oo..', '.okko.']
+    future: ['oooooo', 'ocCcco', 'oCcmCo', 'occCco', 'oooooo', '..oo..', '.okko.'],
+    // The sleigh's route over the snow: a dotted red line to a chimney.
+    northpole: ['oooooo', 'owwwro', 'owwrwo', 'owrwwo', 'orwwbo', 'owwbbo', 'oooooo']
   },
   analyst: {
     // A leather ledger with a gold clasp and a ribbon marker.
@@ -25,7 +27,9 @@ export const SUB_PROPS = {
     // A bar chart on a board.
     modern: ['oooooo', 'owwwGo', 'owwbGo', 'owrbGo', 'owrbGo', 'oooooo'],
     // Hologram bars over their emitter.
-    future: ['....C.', '..c.C.', 'c.c.C.', 'c.c.C.', 'CCCCCC', '.okko.']
+    future: ['....C.', '..c.C.', 'c.c.C.', 'c.c.C.', 'CCCCCC', '.okko.'],
+    // Santa's List: a scroll of names, a tick or a cross by each, rolled at the foot.
+    northpole: ['oooooo', 'opppGo', 'oSSpro', 'opppGo', 'oSSpGo', 'opppro', 'oooooo', '.oddo.']
   },
   auditor: {
     // A red wax seal, gold-stamped, on two ribbons.
@@ -33,7 +37,9 @@ export const SUB_PROPS = {
     // A clipboard of ticked lines.
     modern: ['.oSSo.', 'olSSlo', 'olwwlo', 'olGwlo', 'olwwlo', 'olGwlo', 'ollllo', 'oooooo'],
     // A scanner pad showing a green tick.
-    future: ['oooooo', 'okkkGo', 'oGkGko', 'okGkko', 'oooooo', '..cc..']
+    future: ['oooooo', 'okkkGo', 'oGkGko', 'okGkko', 'oooooo', '..cc..'],
+    // A gift tag checked off: green, a gold star, on a red string.
+    northpole: ['..rr..', '.r..r.', 'oooooo', 'oGgGGo', 'oggGGo', 'oGgGGo', 'oGGGGo', 'oooooo']
   }
 };
 /* Each drawing as rectangles, one per run of a letter along a row. */

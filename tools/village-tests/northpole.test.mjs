@@ -50,9 +50,8 @@ test('North Pole registers after Future, extends Medieval, and keeps every slot'
   assert.deepEqual(Object.keys(NP.labels).sort(), Object.keys(THEMES.medieval.labels).sort());
   assert.equal(NP.labels.hall, "Santa's Workshop");
   assert.equal(NP.labels.board, "Santa's List");
-  // Until #600 draws its own, the people are the village's (the port is #599's: northpoleport.test.mjs).
-  for (const slot of ['people']) assert.equal(NP[slot], THEMES.medieval[slot], slot);
-  for (const slot of ['ground', 'road', 'yard', 'channel', 'tree', 'decor', 'border', 'hall', 'B', 'board', 'dock', 'gatehouse', 'destination']) assert.notEqual(NP[slot], THEMES.medieval[slot], slot);
+  // Its port is #599's (northpoleport.test.mjs), its people #600's (northpolepeople.test.mjs).
+  for (const slot of ['ground', 'road', 'yard', 'channel', 'tree', 'decor', 'border', 'hall', 'B', 'board', 'dock', 'gatehouse', 'destination', 'people']) assert.notEqual(NP[slot], THEMES.medieval[slot], slot);
 });
 
 test('its scenery stays in the box Medieval\'s fills', () => {

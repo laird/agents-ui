@@ -73,7 +73,8 @@ export function person(c, x, y, seed, kind = 'stand', opts = {}) {
   // A theme whose people aren't drawn from body templates draws them itself (Future's robots).
   if (kin.draw) return kin.draw(c, x, y, seed, h, kind, opts);
   const bodies = kin.body, dress = kin.dress;
-  const rows = pose(bodies[h % bodies.length], kind);
+  // A theme may dress its manager in a body of its own (the North Pole's Santa).
+  const rows = pose(opts.mayor && kin.mayorBody ? kin.mayorBody : bodies[h % bodies.length], kind);
   const [skin, skinS] = SKIN[(h >>> 3) % SKIN.length];
   const cloth = opts.mayor ? [dress.mayor.c, dress.mayor.C] : dress.cloth[(h >>> 7) % dress.cloth.length];
   const map = {
