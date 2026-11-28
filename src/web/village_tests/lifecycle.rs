@@ -190,7 +190,11 @@ fn village_html_shows_context_barrels() {
     assert!(body.contains("export const CTX_WARN = 70, CTX_FULL = 90, CTX_WEDGE = 95;"));
     assert!(body.contains("return pct >= CTX_FULL ? P.p0 : pct >= CTX_WARN ? '#f0a020' : '#38c848';"));
     assert!(body.contains("const flash = pct >= CTX_WEDGE && !state.reduce && blink(t, 300);"));
-    assert!(body.contains("if (theme === FUTURE) {") && body.contains("} else if (theme === MODERN) {"));
+    // Each theme's form is its `barrel` slot (#608).
+    assert!(body.contains("theme.barrel(d, () => barrelLevel(d, fill, col), { w: BARREL_W, h: BARREL_H });"));
+    for theme in ["medieval", "modern", "future"] {
+        assert!(village_asset(&format!("themes/{theme}/economy.js")).unwrap().1.contains("  barrel(d, level, s) {"), "{theme} has no barrel");
+    }
     assert!(body.contains("barrel(c, lot.x + 16, lot.y + 8, fxContext(fxOn(v.project, h, t), h.context_pct), t + i * 97);"));
     assert!(body.contains("barrel(c, lay.hallX + 34, 30, m.context_pct, t);"));
     // The house and hall dialogs say how full it is.

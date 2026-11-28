@@ -42,6 +42,12 @@ export function snow(c, x0, y0, w, h, n, col, t, wind = 0) {
   });
 }
 
+/* The sky darkened over a W×H box (scene pixels) in `col`, at `alpha`: a
+ * theme's storm (themes/<id>/world.js) lays it first; a red alert pulses it. */
+export function tint(c, W, H, col, alpha = 1) {
+  c.save(); c.globalAlpha = alpha; R(c, 0, 0, W, H, col); c.restore();
+}
+
 /* `hex` a quarter of the way to white: a cloud's sunlit side. */
 export function lighter(hex) {
   const n = parseInt(hex.slice(1), 16), up = v => Math.round(v + (255 - v) / 4);

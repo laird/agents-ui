@@ -63,7 +63,57 @@
  *            (x 2-5, rows 2-13). The fill's colour and its flash at 95% are
  *            the barrel's own, and must show.
  *   well(d)  a worker held by a usage limit (well.js): a dry well or pump,
- *            12×16, with nothing coming out of it. */
+ *            12×16, with nothing coming out of it.
+ * The pipeline and a world (#609), in themes/<id>/pipeline.js and world.js.
+ * Each draws in detail pixels (detail.js) on the scene pixels its art always
+ * covered; the feature module draws the shape every theme shares:
+ *   banner   a feature's flag (bannerart.js): { foot(d), pole, cap, tail,
+ *              hem, spec(d) }: the pole's foot and its colour, the knob
+ *              while not live, a swallowtail cut (Medieval), the cloth's hem
+ *              colour, and the spec lying at its foot. The cloth is always
+ *              the feature's own colour; a stuck subtask's red pennant, a
+ *              live flag's gold finial and sparkles are drawn for every theme.
+ *   rework   rework(d, t): the crate the gate handed back, dressed for
+ *            rework (bounceart.js), from the crate's corner, inside the
+ *            bounce's tap (scene x-1..x+7, y-2..y+7). It must read as
+ *            rejected, in red; `t` may pulse it, state.reduce holds it lit.
+ *   debris   [light, mid, dark]: the broken boards (or scrap) by a house
+ *            whose crate bounced twice or more (bounceart.js).
+ *   env      the environment row (envart.js): its colours { roof, roofD,
+ *            roofL, wall, wallD, bay, keep, keepD, pole, poleL, knob,
+ *            merlon: [fill, light], boardLight } and the parts that differ:
+ *            roofArt(g, W, k), eave(g, W), wallArt(g, W, k), bayArt(g, W, H, k)
+ *            of the warehouse; keepArt(g, H, k) of the capital's keep;
+ *            post(g), boardTrim(g, frame, ink), boardGlow(g) of the sign
+ *            (`k` is the slot). The health flag's colour, the failed flag
+ *            and the incident's flame are every theme's.
+ *   barge    barge(g, col, t): a feature's boat on the canal (featureart.js),
+ *            48×22 detail pixels, carrying the feature's colour; its crates
+ *            are drawn over it. state.reduce holds it still.
+ *   fog      { wash, wisp: [light, dark] }: the fog over a stop nothing
+ *            reports (featureart.js, #597): the wash's 'r,g,b' and its wisps.
+ *   hallPole [x, y]: where an epic's flag hangs (shipped.js), in detail
+ *            pixels from the hall's origin.
+ *   world    a world's channel, cart and sluice (worlds.js): { stream: {
+ *              bed, edge, marks(g, W, w, yy, mark) }, cart(g), loads, sluice }:
+ *            the channel's bed and banks and the flow marks of one 16-pixel
+ *            step; the cart's body over its outline (its wheels and crates
+ *            are every theme's) and how many crates it carries; the
+ *            sluice's stone.
+ *   weather  the build's weather (weather.js): { style, cloud, cloudD,
+ *              rain, tint, alarm, alarmOff?, flash?, words, drizzle, fall,
+ *              squall(c, x0, y0, w, t), storm(c, lay, W, H, t), sky? }, in
+ *            scene pixels with weatherart.js's helpers. `words` names its
+ *            storm in the Key, and `drizzle` a running build; a weather with
+ *            a `flash` has lightning. `fall` is what comes down (weatherart's
+ *            rain or snow, same arguments), in a drizzle and the Key. squall
+ *            draws what the cloud over the gatehouse brings; storm draws the
+ *            red build over the whole village; sky(c, W, H, t, kind, build),
+ *            if any, draws under every build's weather (#597). squall and
+ *            storm are called as methods and read their colours from `this`,
+ *            so a theme that overrides `weather` gives the whole slot, e.g.
+ *            `{ ...parent.weather, alarm }`. The clouds and the BUILD BROKEN
+ *            sign are every theme's. Nothing may flash with state.reduce. */
 export const THEMES = {};
 
 /* A theme that extends another: its own slots, and the parent's for the

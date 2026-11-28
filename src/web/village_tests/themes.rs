@@ -69,13 +69,18 @@ fn the_north_pole_theme_is_offered_in_the_style_picker() {
     assert!(body.contains("for (const th of themeList(THEMES)) themePick.add(new Option(th.name, th.id));"));
     let list = village_asset("themes.js").unwrap().1;
     assert!(list.contains("import './themes/northpole/index.js';"));
-    // Its weather: a blizzard when red, and a sky drawn under every build's weather.
-    assert!(np.contains("style: 'blizzard'") && np.contains("sky: npSky"));
+    // Its weather: a blizzard when red, and a sky drawn under every build's
+    // weather. Each theme's weather draws its own storm and squall (#609).
+    assert!(np.contains("weather: NORTHPOLE_WEATHER,"));
+    let sky = village_asset("themes/northpole/sky.js").unwrap().1;
+    assert!(sky.contains("style: 'blizzard'") && sky.contains("sky: npSky"));
+    assert!(sky.contains("snow(c, 0, 4, W, H - 4, Math.floor(W / 2), this.rain, t, 3);"));
     let weather = village_asset("weather.js").unwrap().1;
     assert!(weather.contains("if (wx.sky) wx.sky(c, W, H, t, kind, v.build);"));
-    assert!(weather.contains("} else if (wx.style === 'blizzard') {"));
-    // A partial red in the other themes still rains streaks under its cloud.
-    assert!(weather.contains("if (wx.style === 'storm') rain(c, x0, y0 + 5, w, 20, Math.floor(w / 2), wx.rain, t);"));
+    assert!(weather.contains("wx.squall(c, x0, y0, w, t);") && weather.contains("wx.storm(c, lay, W, H, t);"));
+    // A partial red in the Medieval village still rains streaks under its cloud.
+    let medieval = village_asset("themes/medieval/world.js").unwrap().1;
+    assert!(medieval.contains("squall(c, x0, y0, w, t) { rain(c, x0, y0 + 5, w, 20, Math.floor(w / 2), this.rain, t); },"));
     // The sea is the caller's to name: the environment row's river and the overview's water.
     assert!(village_asset("envrow.js").unwrap().1.contains("state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6, 'sea');"));
 }

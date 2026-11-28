@@ -66,7 +66,11 @@ fn village_html_marks_bounced_crates_at_their_house() {
     // The tag over the house, red; each theme its own art; a click lists every attempt.
     assert!(body.contains("text: m.tag, cls: 'bounce', fixed: true"));
     assert!(body.contains(".al.bounce { color: #fff; background: #b02020;"));
-    assert!(body.contains("if (theme === FUTURE) {") && body.contains("} else if (theme === MODERN) {"));
+    // Each theme's rework art is its `rework` slot (#609).
+    assert!(body.contains("detail(c, x, y, d => theme.rework(d, t));"));
+    for theme in ["medieval", "modern", "future"] {
+        assert!(village_asset(&format!("themes/{theme}/pipeline.js")).unwrap().1.contains(&format!("export function {theme}Rework(d")), "{theme} has no rework art");
+    }
     assert!(body.contains("registerHit({ kind: 'bounce', dialog(o, sc) {"));
     assert!(body.contains("meta: bounceLines(bs),"));
 }

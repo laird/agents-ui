@@ -11,6 +11,8 @@ import { registerTheme } from '../registry.js';
 import { GHOST_SHEET } from '../../ghostmarks.js';
 import { MEDIEVAL_PEOPLE } from './people.js';
 import { MEDIEVAL_ECONOMY } from './economy.js';
+import { MEDIEVAL_BANNER, MEDIEVAL_DEBRIS, MEDIEVAL_ENV, MEDIEVAL_HALL_POLE, medievalBarge, medievalRework } from './pipeline.js';
+import { MEDIEVAL_WEATHER, MEDIEVAL_WORLD } from './world.js';
 
 /* ---------- Decoration ----------
  * Free ground is never left bare: bushes, flowerbeds, rocks, hay and
@@ -154,7 +156,9 @@ export const MEDIEVAL = {
   pair: 'modern',
   // The keyboard's focus ring (keynav.js): lamplight.
   focus: P.gold,
-  weather: { style: 'storm', cloud: '#50506a', cloudD: '#30303f', rain: '#a8d0f0', tint: 'rgba(16,20,44,0.32)', flash: 'rgba(255,255,236,0.38)', alarm: '#f03030' },
+  weather: MEDIEVAL_WEATHER,
+  // Fog over a stop nothing reports (featureart.js): a pale mist.
+  fog: { wash: '206,210,230', wisp: ['rgba(250,251,255,.36)', 'rgba(176,182,210,.26)'] },
   labels: { docks: 'Docks', board: 'Notice board', houses: 'Houses', quay: 'Quay', castle: 'Harbour', hall: 'Castle', ship: 'Ship', sails: 'sails', gate: 'Gatehouse' },
   ground: grass, road: path, yard: cobbles, channel: water,
   dock,
@@ -166,7 +170,10 @@ export const MEDIEVAL = {
   towers: [[26, -60, 12, 42]],
   // The ghost of a flaky test (ghosts.js): a sheet, eyes dark, its hem ragged.
   ghost: d => pixmap(d, 0, 0, GHOST_SHEET, { B: P.white, E: P.o, H: P.stoneL }),
-  people: MEDIEVAL_PEOPLE, steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD]
+  people: MEDIEVAL_PEOPLE, steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD],
+  // The pipeline's art and a world's (#609): pipeline.js, world.js.
+  banner: MEDIEVAL_BANNER, rework: medievalRework, debris: MEDIEVAL_DEBRIS, env: MEDIEVAL_ENV, barge: medievalBarge,
+  hallPole: MEDIEVAL_HALL_POLE, world: MEDIEVAL_WORLD
 };
 
 registerTheme(MEDIEVAL);

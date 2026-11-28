@@ -11,6 +11,8 @@ import { ROBOTS } from './robots.js';
 import { FB, futureBoard, futureDock, futureHall, futureScaffold } from './buildings.js';
 import { futureCargo, futureGate, futurePort, futureShuttle } from './port.js';
 import { FUTURE_ECONOMY } from './economy.js';
+import { FUTURE_BANNER, FUTURE_DEBRIS, FUTURE_ENV, FUTURE_HALL_POLE, futureBarge, futureRework } from './pipeline.js';
+import { FUTURE_WEATHER, FUTURE_WORLD } from './world.js';
 /* ---------- Future ----------
  * A space station worked by little robots: deck plates for ground, light-
  * strip walkways for roads, a plasma canal, habitat pods with portholes. It
@@ -53,7 +55,7 @@ export const FUTURE = {
   // The keyboard's focus ring (keynav.js): neon cyan.
   focus: F.cyan,
   // A broken build in orbit: a red alert, pulsing, with light bars and roof alarms.
-  weather: { style: 'alert', cloud: '#501828', cloudD: '#300818', rain: '#ff7090', tint: 'rgba(224,24,48,0.20)', alarm: '#ff2040' },
+  weather: FUTURE_WEATHER,
   // Fog over a stop nothing reports (featureart.js): a violet nebula.
   fog: { wash: '60,52,110', wisp: ['rgba(150,128,232,.3)', 'rgba(30,24,70,.22)'] },
   labels: { docks: 'Cargo bay', board: 'Holo-board', houses: 'Pods', quay: 'Launch rail', castle: 'Spaceport', hall: 'Command dome', ship: 'Shuttle', sails: 'launches', gate: 'Scanner arch' },
@@ -296,7 +298,10 @@ export const FUTURE = {
     }));
   },
   people: ROBOTS,
-  steam: [F.cyanL, F.hullD], sign: [P.o, F.navy, F.cyan]
+  steam: [F.cyanL, F.hullD], sign: [P.o, F.navy, F.cyan],
+  // The pipeline's art and a world's (#609): pipeline.js, world.js.
+  banner: FUTURE_BANNER, rework: futureRework, debris: FUTURE_DEBRIS, env: FUTURE_ENV, barge: futureBarge,
+  hallPole: FUTURE_HALL_POLE, world: FUTURE_WORLD
 };
 
 registerTheme(FUTURE);

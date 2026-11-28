@@ -12,15 +12,12 @@
  * two read apart at a glance. A dev village with no environments stacks the
  * platform over it, with a road up for releases on the right. */
 import { state } from './state.js';
-import { F, P, blink } from './palette.js';
+import { P, blink } from './palette.js';
 import { puffs } from './sprites/houses.js';
-import { MEDIEVAL } from './themes/medieval/index.js';
-import { M, MODERN } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 import { drawVillage } from './registry.js';
 import { ctx, otherTheme, porterPos, sizeCanvas, worldGeom, worldScenes } from './layout.js';
 import { DETAIL, detail, prepare } from './detail.js';
-import { bricks, planks, px } from './art2x.js';
+import { bricks, px } from './art2x.js';
 import { SAIL } from './ship.js';
 import { fit } from './panels.js';
 import { drawOverview } from './overview.js';
@@ -35,40 +32,32 @@ function offscreen(sc) {
 }
 /* A channel that flows down: water in the village, a conveyor road in the
  * district. Drawn at 2× (#459): its banks shaded, its flow moving half a
- * pixel at a time. */
+ * pixel at a time. Its bed, banks and marks are the theme's `world.stream`
+ * (#609). */
 function downstream(c, x, y, w, h, t) {
-  const modern = state.T !== MEDIEVAL, fut = state.T === FUTURE;
-  const edge = fut ? F.magentaD : modern ? M.concreteD : P.waterD, W = 2 * w, H = 2 * h;
+  const s = state.T.world.stream, edge = s.edge, W = 2 * w, H = 2 * h;
   detail(c, x, y, g => {
-    px(g, 0, 0, W, H, fut ? F.space : modern ? M.asphaltD : P.water);
+    px(g, 0, 0, W, H, s.bed);
     px(g, 0, 0, 1, H, P.o); px(g, 1, 0, 1, H, edge); px(g, W - 2, 0, 1, H, edge); px(g, W - 1, 0, 1, H, P.o);
     const off = Math.floor(t / 35) % 16, mark = (yy, len, put) => { const a = Math.max(0, yy), b = Math.min(H, yy + len); if (b > a) put(a, b - a); };
-    for (let yy = off - 16; yy < H; yy += 16) {
-      if (modern) mark(yy, 8, (a, n) => px(g, 2 * (w >> 1), a, 2, n, fut ? F.plasmaL : P.white));
-      else {
-        mark(yy, 4, (a, n) => px(g, 6, a, 2, n, P.waterL));
-        mark(yy + 8, 4, (a, n) => px(g, W - 10, a, 2, n, P.waterL));
-        mark(yy + 4, 2, (a, n) => px(g, W - 13, a, 1, n, P.waterD));
-      }
-    }
+    for (let yy = off - 16; yy < H; yy += 16) s.marks(g, W, w, yy, mark);
   });
 }
 /* A cart carrying released work up the road: planked in the village, a van
- * with a cab in the district. Drawn at 2× (#459). */
+ * with a cab in the district. Drawn at 2× (#459); its body and how many
+ * loads it carries are the theme's `world.cart` and `world.loads` (#609). */
 function cartWheel(g, x, y) {
   px(g, x + 1, y, 4, 1, P.o); px(g, x, y + 1, 6, 4, P.o); px(g, x + 1, y + 5, 4, 1, P.o);
   px(g, x + 2, y + 2, 2, 2, P.stoneL);
 }
 function cart(c, x, y, loads) {
-  const modern = state.T !== MEDIEVAL;
+  const look = state.T.world;
   x = Math.round(x); y = Math.round(y);
   detail(c, x, y, g => {
-    px(g, 0, 0, 28, 16, P.o); px(g, 2, 2, 24, 10, modern ? P.white : P.wood);
-    if (modern) { px(g, 2, 8, 24, 2, M.glassL); px(g, 20, -6, 8, 8, P.o); px(g, 22, -4, 4, 4, M.glassL); px(g, 22, -4, 2, 1, P.white); }
-    else { px(g, 2, 2, 24, 1, P.woodL); planks(g, 2, 2, 24, 10, 4, P.woodD); }
+    px(g, 0, 0, 28, 16, P.o); look.cart(g);
     cartWheel(g, 4, 14); cartWheel(g, 18, 14);
   });
-  for (let k = 0; k < Math.min(loads, modern ? 1 : 2); k++) state.T.crate(c, x + 2 + k * 5, y - 4, 'workshop', null, true);
+  for (let k = 0; k < Math.min(loads, look.loads); k++) state.T.crate(c, x + 2 + k * 5, y - 4, 'workshop', null, true);
 }
 /* A flame 6 by 9 detail pixels: red with a gold heart, in two shapes. */
 const FIRE_FLAMES = [['...#..', '..##..', '..###.', '.####.', '.#oo#.', '#oooo#', '#oooo#', '##oo##', '.####.'],
@@ -93,7 +82,7 @@ function sluice(x, y0, y1, t) {
   if (y1 - y0 > 4) downstream(ctx, x, y0, 14, y1 - y0, t);
   // The sluice gate, at 2× (#459): coursed stone round a barred opening.
   detail(ctx, x - 3, y0 - 8, g => {
-    px(g, 0, 0, 40, 16, P.o); px(g, 2, 2, 36, 12, state.T === MODERN ? M.concrete : state.T === FUTURE ? F.hullD : P.stone);
+    px(g, 0, 0, 40, 16, P.o); px(g, 2, 2, 36, 12, state.T.world.sluice);
     bricks(g, 2, 2, 36, 12, 8, 4, 'rgba(20,20,30,.3)');
     px(g, 14, 4, 12, 10, P.dark); for (let i = 0; i < 3; i++) px(g, 16 + i * 4, 4, 1, 10, P.o);
     px(g, 14, 4, 12, 1, P.o);

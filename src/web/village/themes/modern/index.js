@@ -8,6 +8,8 @@ import { CRATE_W, CRATE_H, seal, stencil } from '../../crates.js';
 import { registerTheme } from '../registry.js';
 import { GHOST_SHEET } from '../../ghostmarks.js';
 import { MODERN_PEOPLE } from './people.js';
+import { MODERN_BANNER, MODERN_DEBRIS, MODERN_ENV, MODERN_HALL_POLE, modernBarge, modernRework } from './pipeline.js';
+import { MODERN_WEATHER, MODERN_WORLD } from './world.js';
 import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './houses.js';
 import { modernGate, modernPad, modernRocket, modernTruck } from './port.js';
 import { MODERN_ECONOMY } from './economy.js';
@@ -30,7 +32,7 @@ export const MODERN = {
   // The keyboard's focus ring (keynav.js): crane yellow.
   focus: MC.crane,
   // A broken build downtown: brown smog, and an alarm light on every roof.
-  weather: { style: 'smog', cloud: '#8a7a5c', cloudD: '#5c5240', rain: '#b8b0a0', tint: 'rgba(96,74,40,0.30)', alarm: '#ff3030' },
+  weather: MODERN_WEATHER,
   // Fog over a stop nothing reports (featureart.js): grey city smog.
   fog: { wash: '170,176,196', wisp: ['rgba(226,228,238,.32)', 'rgba(150,156,176,.22)'] },
   labels: { docks: 'Mailroom', board: 'Whiteboard', houses: 'Offices', quay: 'Loading bay', castle: 'Launch pad', hall: 'Headquarters', ship: 'Rocket', sails: 'lifts off', gate: 'QA checkpoint' },
@@ -273,7 +275,10 @@ export const MODERN = {
     px(d, 2, 14, 8, 1, 'rgba(96,224,232,.4)');
   },
   people: MODERN_PEOPLE,
-  steam: [P.white, M.concreteL], sign: [P.o, P.dark, M.led]
+  steam: [P.white, M.concreteL], sign: [P.o, P.dark, M.led],
+  // The pipeline's art and a world's (#609): pipeline.js, world.js.
+  banner: MODERN_BANNER, rework: modernRework, debris: MODERN_DEBRIS, env: MODERN_ENV, barge: modernBarge,
+  hallPole: MODERN_HALL_POLE, world: MODERN_WORLD
 };
 
 registerTheme(MODERN);

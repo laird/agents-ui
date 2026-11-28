@@ -19,8 +19,6 @@ import { link, objAt } from './dialogs.js';
 import { cv } from './layout.js';
 import { agoWords } from './envlabels.js';
 import { dimmedAt, saverOptions } from './saver.js';
-import { MODERN } from './themes/modern/index.js';
-import { FUTURE } from './themes/future/index.js';
 import { hallFlag, hallFlagWords, newCelebrations } from './shipdecide.js';
 
 const SHIP_NIGHT = saverOptions(location.search, location.hash).dim;
@@ -32,8 +30,8 @@ const shipColour = (s, v) => featureColour(s, [...(v.features || []), s]);
 
 /* Where the hall's flag hangs, in detail pixels from the hall's origin
  * (hallX - 4, 18): the castle keep's own flag, beside the tower's spire, on
- * the dome's mast. */
-const shipPole = () => (state.T === MODERN ? [42, -34] : state.T === FUTURE ? [42, -31] : [42, -22]);
+ * the dome's mast: the theme's `hallPole` slot (#609). */
+const shipPole = () => state.T.hallPole;
 
 /* The flag's cloth, 10×6 detail pixels: an outline, the colour, a light hem. */
 function shipCloth(g, X, Y, col) {
