@@ -122,7 +122,8 @@ list of notes made with `tone()`, `hiss()` and `chirps()` from
 `soundcues.js`, all quiet (gain at most 0.2). A theme that `extends`
 another inherits the parent's `sounds`. To change one cue, spread the
 parent's, as the North Pole does for its sleigh bells
-(`themes/northpole/sounds.js`):
+(`themes/northpole/sounds.js`). From an outside theme (see the import
+table above):
 
 ```js
 import { tone } from '../../../soundcues.js';
