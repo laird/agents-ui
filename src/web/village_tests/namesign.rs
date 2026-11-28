@@ -16,9 +16,9 @@ fn the_village_sign_is_drawn_by_the_theme_and_opens_the_village_dialog() {
 
 #[test]
 fn every_built_in_theme_has_a_village_sign_and_the_map_makes_room_for_it() {
-    let signs = village_asset("themes/namesigns.js").unwrap().1;
-    for theme in ["MEDIEVAL", "MODERN", "FUTURE"] {
-        assert!(signs.contains(&format!("{theme}.villageSign = ")), "{theme} draws no village sign");
+    for (dir, theme) in [("medieval", "MEDIEVAL"), ("modern", "MODERN"), ("future", "FUTURE")] {
+        let sign = village_asset(&format!("themes/{dir}/sign.js")).unwrap().1;
+        assert!(sign.contains(&format!("{theme}.villageSign = ")), "{theme} draws no village sign");
     }
     let layout = village_asset("layout.js").unwrap().1;
     assert!(layout.contains("const { fit: sign, band } = nameSignBand(v.project, roadX);"));

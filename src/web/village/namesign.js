@@ -2,7 +2,7 @@
  * The project's name on a big sign where the road comes in, so a village
  * says whose it is on the map itself: in a world, or beside its neighbours.
  * It is the biggest text on the map, lettered by signboard.js; each theme
- * draws the sign itself (its `villageSign` slot, themes/namesigns.js): a
+ * draws the sign itself (its `villageSign` slot, themes/<id>/sign.js): a
  * carved board, a welcome billboard, a holographic marquee. A click opens
  * the village's own dialog: its repo, the swarm, the stops its work goes
  * through. */
@@ -10,11 +10,10 @@ import { state } from './state.js';
 import { NAME_SIGN } from './signboard.js';
 import { link, repoUrl } from './dialogs.js';
 import { registerHit, registerKey, registerLabels, registerLayer, tap } from './registry.js';
-import { MEDIEVAL } from './themes/medieval.js';
-import './themes/namesigns.js';
 
-/* The theme's sign, or the village's carved board for a theme without one. */
-export const drawSign = (theme, c, x, y, fit) => (theme.villageSign || MEDIEVAL.villageSign)(c, x, y, fit);
+/* The theme's own sign (themes/<id>/sign.js); a theme that extends another
+ * inherits its parent's, and the Medieval theme, the root, has one. */
+export const drawSign = (theme, c, x, y, fit) => theme.villageSign(c, x, y, fit);
 
 registerLayer({ z: 47, draw(c, { lay }) {
   const fit = lay.sign;

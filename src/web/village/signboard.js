@@ -12,6 +12,7 @@
  * pixel, detail.js). */
 import { FONT2X } from './glyphs2x.js';
 import { px } from './art2x.js';
+import { P } from './palette.js';
 
 /* The marks a repo name has that the font doesn't, 6 by 10 like it. */
 export const SIGN_MARKS = {
@@ -72,6 +73,16 @@ export function nameSignFit(name, maxW) {
 export function nameSignBand(name, roadX) {
   const fit = nameSignFit(name, roadX - 3 - NAME_SIGN.x);
   return { fit, band: fit ? fit.h + NAME_SIGN.below : 0 };
+}
+
+/* Two posts under a board `W` detail pixels wide, from detail y `top` to
+ * `H`, 6 pixels in from each edge: `cols` [their colour, their lit side]. */
+export function signPosts(g, W, top, H, cols) {
+  [6, W - 10].forEach(x => {
+    px(g, x, top, 4, H - top, P.o);
+    px(g, x + 1, top, 2, H - top, cols[0]);
+    px(g, x + 1, top, 1, H - top, cols[1]);
+  });
 }
 
 /* Letter `fit` onto a board `bw` detail pixels wide, its text area's top at
