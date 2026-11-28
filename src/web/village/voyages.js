@@ -20,7 +20,7 @@ import { registerHit, registerLayer, tap } from './registry.js';
 import { envStops, porterPos, shownScenes } from './layout.js';
 import { issueItems, isSha, link, repoUrl } from './dialogs.js';
 import { toast } from './panels.js';
-import { SHED } from './envrow.js';
+import { ENV_DOCK, SHED } from './envrow.js';
 import { agoWords, versionOf } from './envlabels.js';
 import { poleFlag } from './envart.js';
 
@@ -60,14 +60,18 @@ export function noteVoyages(sc, old, v, t) {
   });
 }
 
-/* The river a voyage takes along the row: from the source's east dock (from
- * the dev village, the row river's west end) to the target's west dock, as
- * the vessel's x at each end (the hull clear of both docks). */
+/* The river a voyage takes along the row: from alongside the source's east
+ * dock (from the dev village, the row river's west end) to alongside the
+ * target's west dock, as the vessel's x at each end. The gap between two
+ * villages (ENV_GAP) is narrower than any hull, so a vessel moors beside a
+ * dock rather than between them: its east end at the source's edge, its west
+ * end at the target's, and it travels its own length plus the gap (#612). */
 export function reach(lay, vo) {
   const src = vo.from === 'dev' ? null : lay.envs.find(e => e.s.name === vo.from), dst = lay.envs.find(e => e.s.name === vo.to);
   if (!dst || (vo.from !== 'dev' && !src)) return null;
   const [h0, , hw] = state.T.hull, a = src ? src.x + src.w : 0, b = dst.x;
-  return { a, b, dst, start: a + 2 - h0, end: Math.max(a + 2, b - hw - 2) - h0 };
+  const start = (src ? a + 2 - hw : 2) - h0;
+  return { a, b, dst, start, end: Math.max(start + h0, b + 2) - h0 };
 }
 /* Where a voyage's ship is at t, and what its crew carries. */
 export function voyagePose(vo, lay, seen, t) {
@@ -77,7 +81,7 @@ export function voyagePose(vo, lay, seen, t) {
   let state_ = vo.state, p = 0;
   if (vo.played) { state_ = since < PLAYED_SAIL ? 'sailing' : 'docked'; p = Math.min(1, since / PLAYED_SAIL); }
   else if (state_ === 'sailing') p = still ? 0.5 : Math.max(0, Math.min(0.85, since / VOYAGE_SAIL));
-  const ease = p * p * (3 - 2 * p), flies = !!state.T.flies;
+  const ease = p * p * (3 - 2 * p), flies = !!state.T.flies, [h0, , hw] = state.T.hull;
   const pose = { r, state: state_, x: r.start, oy: 0, back: false, aboard: true, carry: null };
   if (state_ === 'sailing') { pose.x = r.start + (r.end - r.start) * ease; pose.oy = flies ? -Math.round(Math.sin(Math.PI * p) * 20) : 0; }
   if (state_ === 'failed') pose.back = true;
@@ -86,10 +90,10 @@ export function voyagePose(vo, lay, seen, t) {
     const unload = vo.played ? since - PLAYED_SAIL : since;
     pose.aboard = !still && unload < (vo.played ? PLAYED_DOCK : VOYAGE_UNLOAD);
     // Crates go from the ship along the dock into the warehouse bay.
-    if (pose.aboard) pose.carry = { pts: [[r.b - 4, cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]], p: (unload % LOAD_TRIP) / LOAD_TRIP };
+    if (pose.aboard) pose.carry = { pts: [[r.b + 2 + (hw >> 1), cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]], p: (unload % LOAD_TRIP) / LOAD_TRIP };
   }
   // Crates go from the source's dock aboard.
-  if (state_ === 'loading' && !still) pose.carry = { pts: [[r.a - 14, cy - 4], [r.a + 4, cy - 4]], p: ((t - seen) % LOAD_TRIP) / LOAD_TRIP };
+  if (state_ === 'loading' && !still) pose.carry = { pts: [[r.a - ENV_DOCK - 2, cy - 4], [r.start + h0 + (hw >> 1), cy - 4]], p: ((t - seen) % LOAD_TRIP) / LOAD_TRIP };
   return pose;
 }
 

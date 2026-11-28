@@ -90,8 +90,8 @@ fn village_html_draws_the_environment_row() {
     assert!(body.contains("if (state_ === 'sailing') { pose.x = r.start + (r.end - r.start) * ease;"));
     assert!(body.contains("if (state_ === 'failed') pose.back = true;"));
     assert!(body.contains("c.save(); c.translate(2 * mid, 0); c.scale(-1, 1); state.T.vessel(c, x, cy, t, 0, oy); c.restore();"), "a failed ship turns back");
-    assert!(body.contains("if (state_ === 'loading' && !still) pose.carry = { pts: [[r.a - 14, cy - 4], [r.a + 4, cy - 4]]"));
-    assert!(body.contains("if (pose.aboard) pose.carry = { pts: [[r.b - 4, cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]]"));
+    assert!(body.contains("if (state_ === 'loading' && !still) pose.carry = { pts: [[r.a - ENV_DOCK - 2, cy - 4], [r.start + h0 + (hw >> 1), cy - 4]]"));
+    assert!(body.contains("if (pose.aboard) pose.carry = { pts: [[r.b + 2 + (hw >> 1), cy - 4], [r.b + SHED.dx + 6, cy - 4], [r.b + SHED.dx + 6, cy - SHED.up + 16]]"));
     assert!(body.contains("tap(left, top, hw, hh, { kind: 'voyage', id, at: pose.state, vo });"));
     // Timed from when first seen, so a reload never replays one; a change nothing reported plays one.
     assert!(body.contains("seen[k] = old ? t : vo.state === 'sailing' ? t - VOYAGE_SAIL / 2 : -1e9;"));
