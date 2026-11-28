@@ -31,7 +31,7 @@ def theme_list():
     themes = []
     for index in VILLAGE.glob("themes/*/index.js"):
         tid, src = index.parent.name, index.read_text()
-        themes.append((int(re.search(r"order:\s*(-?\d+)", src[src.index(f"id: '{tid}'"):]).group(1)), tid))
+        themes.append((int(re.search(r"(?<![\w])order:\s*(-?\d+)", src[src.index(f"id: '{tid}'"):]).group(1)), tid))
     return "".join(f"import './themes/{tid}/index.js';\n" for _, tid in sorted(themes))
 
 

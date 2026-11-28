@@ -103,3 +103,9 @@ fn two_themes_with_one_order_stop_the_build() {
 fn a_theme_with_no_order_stops_the_build() {
     build_script::theme_folders(&["themes/a/index.js".to_string()], |_| "registerTheme({ id: 'a' });".to_string());
 }
+
+#[test]
+fn a_themes_order_is_its_own_key_not_the_tail_of_border() {
+    let themes = build_script::theme_folders(&["themes/a/index.js".to_string()], |_| "registerTheme({ id: 'a', border: 2, order: 40 });".to_string());
+    assert_eq!(themes, [(40, "a".to_string())]);
+}

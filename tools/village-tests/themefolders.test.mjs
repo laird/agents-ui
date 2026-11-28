@@ -96,3 +96,26 @@ test('registerTheme refuses a theme with no id, or one that extends itself', () 
   assert.throws(() => registerTheme({ id: 'loop', extends: 'loop' }), /extends itself/);
   assert.equal(THEMES.loop, undefined);
 });
+
+test("a child inherits drawing slots, not which theme it is: no parent's season or name", () => {
+  try {
+    registerTheme({ id: 'winterish', order: 96, name: 'Winterish', season: { from: '12-01', to: '01-06' } });
+    const night = registerTheme({ id: 'night', order: 95, extends: 'winterish' });
+    assert.equal(night.season, undefined);
+    assert.equal(night.name, undefined);
+    assert.equal('season' in night, false);
+  } finally {
+    delete THEMES.winterish; delete THEMES.night;
+  }
+});
+
+test('`order:` is read as its own key, not the tail of `border:`', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `village-themes-${process.pid}-`));
+  try {
+    fs.mkdirSync(path.join(root, 'themes', 'edge'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'themes', 'edge', 'index.js'), "registerTheme({ id: 'edge', border: 2, order: 40 });\n");
+    assert.deepEqual(themeFolders(root), [{ order: 40, id: 'edge' }]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

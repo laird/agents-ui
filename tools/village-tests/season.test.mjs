@@ -80,3 +80,8 @@ test("chooseTheme: the URL, then the season unless the viewer picked in it, then
   assert.equal(chooseTheme({ themes, picked: 'gone', today: '2026-03-01' }), 'medieval');
   assert.equal(chooseTheme({ themes, today: '2026-03-01' }), 'medieval');
 });
+
+test("an inherited property name is no theme: ?theme=constructor falls through", () => {
+  assert.equal(chooseTheme({ themes, url: 'constructor', today: '2026-03-01' }), 'medieval');
+  assert.equal(chooseTheme({ themes, picked: 'toString', today: '2026-03-01' }), 'medieval');
+});

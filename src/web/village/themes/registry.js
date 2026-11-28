@@ -25,10 +25,13 @@ export const THEMES = {};
 
 /* A theme that extends another: its own slots, and the parent's for the
  * rest. The parent is looked up when a slot is read, so the two may
- * register in either order. */
+ * register in either order. What says which theme it is (its id, name,
+ * order and season) is never inherited: a child with no season of its own
+ * is no seasonal default. */
+const OWN = new Set(['id', 'name', 'order', 'season', 'extends']);
 const inherit = theme => new Proxy(theme, {
-  get: (t, k) => (k in t ? t[k] : THEMES[t.extends]?.[k]),
-  has: (t, k) => k in t || (THEMES[t.extends] ? k in THEMES[t.extends] : false),
+  get: (t, k) => (k in t || OWN.has(k) ? t[k] : THEMES[t.extends]?.[k]),
+  has: (t, k) => k in t || (!OWN.has(k) && THEMES[t.extends] ? k in THEMES[t.extends] : false),
 });
 
 /* Every theme draws its own sprites at 2×, in detail() (detail.js): its

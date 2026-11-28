@@ -84,7 +84,9 @@ const THEME_LIST: &str = "themes.js";
 fn theme_order(id: &str, src: &str) -> Option<i64> {
     let at = src.find(&format!("id: '{id}'"))?;
     let rest = &src[at..];
-    let rest = rest[rest.find("order:")? + "order:".len()..].trim_start();
+    // `order:` as a key of its own, not the tail of `border:` or `reorder:`.
+    let key = rest.match_indices("order:").find(|(i, _)| !rest[..*i].ends_with(|c: char| c.is_alphanumeric() || c == '_'))?.0;
+    let rest = rest[key + "order:".len()..].trim_start();
     let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '-')).unwrap_or(rest.len());
     rest[..end].parse().ok()
 }

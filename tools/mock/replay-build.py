@@ -139,11 +139,15 @@ def theme_folders():
             continue
         tid, src = m.group(1), (VILLAGE / f).read_text()
         at = src.find(f"id: '{tid}'")
-        order = re.match(r"\s*(-?\d+)", src[src.find("order:", at) + len("order:"):]) if at >= 0 and src.find("order:", at) >= 0 else None
+        order = re.search(r"(?<![\w])order:\s*(-?\d+)", src[at:]) if at >= 0 else None
         if not order:
             raise SystemExit(f"themes/{tid}/index.js: no `order:` after `id: '{tid}'`")
         out.append((int(order.group(1)), tid))
-    return sorted(out)
+    out.sort()
+    for a, b in zip(out, out[1:]):
+        if a[0] == b[0]:
+            raise SystemExit(f"themes: {a[1]} and {b[1]} both have order {a[0]}; give each theme its own")
+    return out
 
 def theme_list():
     """themes.js as build.rs writes it (#604): each theme folder's index.js, in `order`."""

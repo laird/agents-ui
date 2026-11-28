@@ -27,14 +27,18 @@ export function villageScripts(root = fileURLToPath(VILLAGE)) {
 /* The theme folders (themes/<id>/index.js), as { order, id } by order: the
  * rule build.rs writes themes.js by (#604). */
 export function themeFolders(root = fileURLToPath(VILLAGE)) {
-  return villageScripts(root).flatMap(f => {
+  const themes = villageScripts(root).flatMap(f => {
     const m = f.match(/^themes\/([^/]+)\/index\.js$/);
     if (!m) return [];
     const src = fs.readFileSync(path.join(root, f), 'utf8'), at = src.indexOf(`id: '${m[1]}'`);
-    const order = at < 0 ? null : src.slice(at).match(/order:\s*(-?\d+)/);
+    const order = at < 0 ? null : src.slice(at).match(/(?<![\w])order:\s*(-?\d+)/);
     if (!order) throw new Error(`${f}: no \`order:\` after \`id: '${m[1]}'\``);
     return [{ order: Number(order[1]), id: m[1] }];
   }).sort((a, b) => a.order - b.order);
+  themes.forEach((t, i) => {
+    if (i && themes[i - 1].order === t.order) throw new Error(`themes: ${themes[i - 1].id} and ${t.id} both have order ${t.order}`);
+  });
+  return themes;
 }
 
 /* What themes.js imports. */

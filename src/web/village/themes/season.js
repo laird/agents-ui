@@ -47,13 +47,15 @@ export function seasonalTheme(themes, today) {
  * unless the viewer picked one during this run of it, else the viewer's
  * remembered pick, else `fallback`. Unknown ids are ignored. */
 export function chooseTheme({ themes = THEMES, url, picked, pickedOn, today, fallback = 'medieval' } = {}) {
-  if (url && themes[url]) return url;
+  // Own keys only: ?theme=constructor names no theme.
+  const known = id => typeof id === 'string' && Object.hasOwn(themes, id);
+  if (known(url)) return url;
   const seasonal = seasonalTheme(themes, today);
   if (seasonal) {
     const run = seasonRun(themes[seasonal].season, today);
-    const pickedNow = picked && themes[picked] && pickedOn && pickedOn >= run.start && pickedOn <= dayOf(today);
+    const pickedNow = known(picked) && pickedOn && pickedOn >= run.start && pickedOn <= dayOf(today);
     return pickedNow ? picked : seasonal;
   }
-  if (picked && themes[picked]) return picked;
-  return themes[fallback] ? fallback : (themeList(themes)[0]?.id ?? fallback);
+  if (known(picked)) return picked;
+  return known(fallback) ? fallback : (themeList(themes)[0]?.id ?? fallback);
 }
