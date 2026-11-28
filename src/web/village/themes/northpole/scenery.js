@@ -5,7 +5,8 @@
  *   road     packed snow with sled-runner tracks, a candy-cane post where
  *            a road begins and ends (where roads meet);
  *   yard     snow-dusted flagstones;
- *   channel  a wide stretch of water is the Arctic sea, with floes and small
+ *   channel  water the caller calls the sea (`kind` 'sea': the environment
+ *            row's, the overview's) is the Arctic sea, with floes and small
  *            icebergs drifting; a river or canal is frozen, with cracks and
  *            a skater now and then;
  *   tree     a snowy pine with twinkling fairy lights;
@@ -98,11 +99,11 @@ const skater = (g, x, y, lean) => {
   px(g, x - 1, y + 8, 6, 1, P.stoneL);
 };
 
-export function npChannel(c, x0, y0, w, h, t, flow) {
+export function npChannel(c, x0, y0, w, h, t, flow, kind) {
   t = state.reduce ? 0 : t;
   detail(c, x0, y0, g => {
     const W = 2 * w, H = 2 * h;
-    if (w >= 4 * h && h >= 10) {
+    if (kind === 'sea') {
       // The Arctic sea: dark water, a swell, and ice drifting along it.
       px(g, 0, 0, W, H, NPC.sea); px(g, 0, 0, W, 2, NPC.seaD); px(g, 0, H - 2, W, 2, NPC.seaD);
       const off = Math.floor(t / 90 * flow) % 12;

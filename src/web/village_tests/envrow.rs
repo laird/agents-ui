@@ -56,7 +56,7 @@ fn village_html_draws_the_environment_row() {
     assert!(body.contains("const e = { s, i, k, x: ex, w, top: envCy - ENV_ABOVE, cy: envCy, rank: k === all.length - 1 ? 'capital' : 'town', platform };"));
     assert!(body.contains("const W = Math.max(devW, envs.length ? envs[envs.length - 1].x + envs[envs.length - 1].w + 8 : 0);"));
     assert!(body.contains("const H = envs.length ? envCy + ENV_BELOW : devH;"));
-    assert!(body.contains("state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6);"));
+    assert!(body.contains("state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6, 'sea');"));
     // The map aims at a screen's shape: houses per row chosen so the whole map comes closest to it.
     assert!(body.contains("export const ASPECT = 2;"));
     assert!(body.contains("const L = place(v, slot, per), off = Math.abs(Math.log(L.W / L.H / ASPECT));"));

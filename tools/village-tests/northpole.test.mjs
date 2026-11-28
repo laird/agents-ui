@@ -66,7 +66,8 @@ test('its scenery stays in the box Medieval\'s fills', () => {
   inside(draw(c => NP.road(c, 10, 20, 6, 40)), 10, 20, 6, 40, 'road down');
   inside(draw(c => NP.yard(c, 10, 20, 48, 9)), 10, 20, 48, 9, 'yard');
   for (const t of [0, 5000, 33333]) {
-    inside(draw(c => NP.channel(c, 0, 0, 320, 11, t, 1)), 0, 0, 320, 11, `sea at ${t}`);
+    inside(draw(c => NP.channel(c, 0, 0, 320, 14, t, 0.6, 'sea')), 0, 0, 320, 14, `sea at ${t}`);
+    inside(draw(c => NP.channel(c, 0, 0, 320, 11, t, 1)), 0, 0, 320, 11, `top river at ${t}`);
     inside(draw(c => NP.channel(c, 40, 60, 200, 14, t, 0.6)), 40, 60, 200, 14, `canal at ${t}`);
     inside(draw(c => NP.channel(c, 40, 60, 8, 50, t, 1)), 40, 60, 8, 50, `river at ${t}`);
   }
@@ -74,17 +75,32 @@ test('its scenery stays in the box Medieval\'s fills', () => {
   inside(draw(c => NP.tree(c, 30, 30)), 30, 30, 12, 13, 'tree');
 });
 
-test('a wide stretch is the Arctic sea, with ice drifting; a river is frozen', () => {
-  const sea = draw(c => NP.channel(c, 0, 0, 320, 11, 0, 1)), river = draw(c => NP.channel(c, 0, 0, 8, 50, 0, 1));
+test('the sea the caller names is open water with ice drifting; the river and canal are frozen', () => {
+  const sea = draw(c => NP.channel(c, 0, 0, 320, 14, 0, 0.6, 'sea'));
   assert.ok(sea.some(([col]) => col === '#1c4a78'), 'the sea is open water');
   assert.ok(sea.some(([col]) => col === '#f8f8f8'), 'with ice on it');
-  assert.ok(!river.some(([col]) => col === '#1c4a78'), 'a river is ice');
-  assert.notDeepEqual(draw(c => NP.channel(c, 0, 0, 320, 11, 0, 1)), draw(c => NP.channel(c, 0, 0, 320, 11, 9000, 1)), 'the ice drifts');
+  assert.notDeepEqual(sea, draw(c => NP.channel(c, 0, 0, 320, 14, 9000, 0.6, 'sea')), 'the ice drifts');
+  // The village's top river (W×11), its canal ((W-roadX+16)×14) and the valley's legs: ice.
+  for (const [w, h] of [[320, 11], [200, 14], [8, 50]]) {
+    const ice = draw(c => NP.channel(c, 0, 0, w, h, 0, 1));
+    assert.ok(!ice.some(([col]) => col === '#1c4a78') && ice.some(([col]) => col === '#a8d4ee'), `${w}×${h} is frozen`);
+  }
+});
+
+test('a skater glides along the canal, and holds still with motion reduced', () => {
+  // The skater's red hat, on a canal whose spot hashes to one.
+  const hat = out => out.filter(([col, , , w, h]) => col === '#d02c2c' && w === 2 && h === 2);
+  const spots = [...Array(40).keys()].map(k => [k * 13, 60 + k]);
+  const skated = spots.filter(([x, y]) => hat(draw(c => NP.channel(c, x, y, 200, 14, 0, 0.6))).length);
+  assert.ok(skated.length > 5 && skated.length < spots.length, `${skated.length} of ${spots.length} canals have a skater`);
+  const [x, y] = skated[0], at = (t, reduce) => hat(draw(c => NP.channel(c, x, y, 200, 14, t, 0.6), reduce));
+  assert.notDeepEqual(at(0), at(2000), 'gliding');
+  assert.deepEqual(at(0, true), at(2000, true), 'still');
 });
 
 test('reduced motion: the sea, the skaters, the lights and the snow hold still', () => {
   const still = (fn, why) => assert.deepEqual(draw(c => fn(c, 0), true), draw(c => fn(c, 7777), true), why);
-  still((c, t) => NP.channel(c, 0, 0, 320, 11, t, 1), 'sea');
+  still((c, t) => NP.channel(c, 0, 0, 320, 14, t, 0.6, 'sea'), 'sea');
   still((c, t) => NP.channel(c, 0, 0, 200, 14, t, 0.6), 'skating');
   still((c, t) => { performance.now = () => t; NP.tree(c, 30, 30); }, 'fairy lights');
   still((c, t) => snow(c, 0, 0, 100, 60, 30, '#fff', t, 3), 'snow');

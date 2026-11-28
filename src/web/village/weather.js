@@ -40,7 +40,8 @@ registerLayer({ z: 150, draw(c, { v, lay }, t) {
     // Over the gatehouse (or where the road meets the quay when there is none).
     const g = lay.gate, x0 = g ? g.x0 - 4 : lay.roadX - 20, y0 = g ? g.y - 12 : lay.quayY - 26, w = g ? g.w + 8 : 46;
     clouds(c, x0, y0, w, wx, t);
-    if (wx.style === 'storm' || wx.style === 'blizzard') fall(c, x0, y0 + 5, w, 20, Math.floor(w / 2), wx.rain, t, 1);
+    if (wx.style === 'storm') rain(c, x0, y0 + 5, w, 20, Math.floor(w / 2), wx.rain, t);
+    else if (wx.style === 'blizzard') snow(c, x0, y0 + 5, w, 20, Math.floor(w / 2), wx.rain, t, 1);
     else alarmLamp(c, x0 + (w >> 1), y0 + 6, state.reduce || blink(t, 420), wx.alarm);
     tap(x0, y0 - 2, w, 12, { kind: 'build' });
     return;
@@ -126,7 +127,7 @@ registerKey({ group: 'Weather: the build', order: 20, rows: theme => {
   const wx = (theme && theme.weather) || STORM, fall = fallOf(wx);
   return [
     [c => { R(c, 0, 0, 14, 14, wx.tint); puff(c, 0, 2, wx); fall(c, 2, 8, 10, 4, 3, wx.rain, 0, 2); },
-      `${STORM_WORDS[wx.style] || STORM_WORDS.storm}: the build is red on every OS (lightning now and then)`],
+      `${STORM_WORDS[wx.style] || STORM_WORDS.storm}: the build is red on every OS${(wx.style || 'storm') === 'storm' ? ' (lightning now and then)' : ''}`],
     [c => { puff(c, 0, 3, wx); fall(c, 4, 9, 7, 3, 2, wx.rain, 0, 2); }, 'A cloud over the gatehouse only: red on one OS or one job'],
     [c => fall(c, 2, 2, 10, 10, 4, wx.rain, 0, 2), wx.style === 'blizzard' ? 'Light snow: the build is running' : 'Drizzle: the build is running'],
     [c => brokenSign(c, 0, 0), 'BUILD BROKEN sign on the quay: the failing jobs; click for the tests and the run', SIGN_W],

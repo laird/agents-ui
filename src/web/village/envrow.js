@@ -57,10 +57,10 @@ export function baySlots(groups, more = 0) {
 const healthOf = s => (s.health && s.health.state) || (s.source === 'unknown' ? 'unknown' : 'ok');
 const HEALTH_COL = { ok: '#38c848', failed: '#e02828', incident: '#f07020', unknown: '#8088a8' };
 
-/* The row's river, the width of the map. */
+/* The row's river, the width of the map: open sea where a theme has one. */
 registerLayer({ z: 6, draw(c, { lay }, t) {
   if (!lay.envs || !lay.envs.length) return;
-  state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6);
+  state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6, 'sea');
   tap(0, lay.envCy, lay.W, 14, { kind: 'canal' });
 } });
 /* The villages: ground, road, docks, houses by rank, the sign and the warehouse. */

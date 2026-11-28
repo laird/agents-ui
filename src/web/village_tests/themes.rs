@@ -74,6 +74,10 @@ fn the_north_pole_theme_is_offered_in_the_style_picker() {
     let weather = village_asset("weather.js").unwrap().1;
     assert!(weather.contains("if (wx.sky) wx.sky(c, W, H, t, kind, v.build);"));
     assert!(weather.contains("} else if (wx.style === 'blizzard') {"));
+    // A partial red in the other themes still rains streaks under its cloud.
+    assert!(weather.contains("if (wx.style === 'storm') rain(c, x0, y0 + 5, w, 20, Math.floor(w / 2), wx.rain, t);"));
+    // The sea is the caller's to name: the environment row's river and the overview's water.
+    assert!(village_asset("envrow.js").unwrap().1.contains("state.T.channel(c, 0, lay.envCy, lay.W, 14, t, 0.6, 'sea');"));
 }
 
 /// build.rs itself, so its theme discovery runs on fixtures here (#604).

@@ -20,7 +20,7 @@ export function aurora(c, W, t, h = 14) {
     const X = 2 * W, H = 2 * h;
     for (let x = 0; x < X; x += 2) {
       const y = Math.round(H * 0.45 + Math.sin((x + t / 40) / 23) * 4 + Math.sin(x / 9) * 2);
-      px(g, x, y - 12, 2, 5, AURORA[0]); px(g, x, y - 7, 2, 7, AURORA[1]); px(g, x, y - 3, 2, 3, AURORA[2]);
+      px(g, x, Math.max(0, y - 12), 2, 5, AURORA[0]); px(g, x, y - 7, 2, 7, AURORA[1]); px(g, x, y - 3, 2, 3, AURORA[2]);
     }
     for (let i = 0; i * 9 < X; i++) {
       const v = hash(i, 41), x = Math.floor(v * X), y = 1 + Math.floor(hash(41, i) * (H - 4));

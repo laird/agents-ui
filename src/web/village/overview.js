@@ -82,7 +82,7 @@ export function drawOverview(t) {
   const { islands, grid } = overviewNow();
   if (sizeCanvas(grid.W, grid.H)) { fit(); placeOverview(); }
   prepare(ctx);
-  state.T.channel(ctx, 0, 0, grid.W, grid.H, t, 1);
+  state.T.channel(ctx, 0, 0, grid.W, grid.H, t, 1, 'sea'); // the sea between the islands
   islands.forEach((isl, k) => drawIsland(ctx, isl, grid.cells[k], t));
 }
 
