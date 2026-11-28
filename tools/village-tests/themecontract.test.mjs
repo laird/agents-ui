@@ -19,22 +19,29 @@ const alt = xs => xs.map(x => x.replace(/[$]/g, '\\$')).join('|');
 const CMP = '[!=]==?';
 
 /* The rules, each a pattern and what it means. Every theme folder counts,
- * so a theme added under themes/ is covered with no edit here. */
+ * so a theme added under themes/ is covered with no edit here. Each is
+ * matched against the whole file, so an expression split over lines counts. */
+const THEME = `(?:${alt(names)})\\b|THEMES\\s*(?:\\.\\s*(?:${alt(ids)})\\b|\\[)`;
+const WHO = '\\b(?:T|theme)\\s*\\.\\s*(?:id|style|name)\\b|\\bthemeName\\b';
 export const RULES = [
-  { why: 'compares a theme object', re: new RegExp(`${CMP}\\s*(?:${alt(names)})\\b|\\b(?:${alt(names)})\\s*${CMP}`) },
-  { why: "compares a theme's id or style", re: new RegExp(`\\b(?:id|style|themeName)\\s*${CMP}\\s*['"\`]|['"\`](?:${alt(ids)})['"\`]\\s*${CMP}\\s*[\\w$.]*\\b(?:id|style|themeName)\\b`) },
-  { why: 'reads state.T.robots (the people slot replaced it, #607)', re: /\bT\.robots\b/ },
-  { why: "imports a theme's folder (only themes/registry.js and themes/season.js are shared)", re: /\bfrom\s+['"](?:\.\.?\/)+themes\/(?!(?:registry|season)\.js['"])|\bimport\s*\(\s*['"](?:\.\.?\/)+themes\/(?!(?:registry|season)\.js['"])/ },
+  { why: 'compares a theme object', re: new RegExp(`${CMP}\\s*(?:${THEME})|(?:\\b(?:${alt(names)})\\b|THEMES\\s*(?:\\.\\s*(?:${alt(ids)})\\b|\\[[^\\]]*\\]))\\s*${CMP}`) },
+  { why: "compares a theme's id, style or name", re: new RegExp(`(?:${WHO})\\s*${CMP}|${CMP}\\s*[\\w$.]*(?:${WHO})|switch\\s*\\(\\s*[\\w$.]*(?:${WHO})`) },
+  { why: 'reads state.T.robots (the people slot replaced it, #607)', re: /\bT\s*(?:\.\s*robots\b|\[\s*['"`]robots['"`])|\{[^}]*\brobots\b[^}]*\}\s*=\s*[\w$.]*\bT\b/ },
+  { why: "imports a theme's folder (only themes/registry.js and themes/season.js are shared)", re: /\b(?:from|import)\s*\(?\s*['"](?:\.\.?\/)+themes\/(?!(?:registry|season)\.js['"])/ },
 ];
 
-/* Each line of `src` that breaks a rule, as "file:line: why". */
+/* Each place in `src` that breaks a rule, as "file:line: why: text". */
 export function breaches(file, src) {
-  return src.split('\n').flatMap((line, i) => RULES.filter(r => r.re.test(line)).map(r => `${file}:${i + 1}: ${r.why}: ${line.trim()}`));
+  return RULES.flatMap(r => [...src.matchAll(new RegExp(r.re.source, 'g'))].map(m => {
+    const line = src.slice(0, m.index).split('\n').length;
+    return `${file}:${line}: ${r.why}: ${src.split('\n')[line - 1].trim()}`;
+  }));
 }
 
 test('the checker sees every theme folder', () => {
-  for (const id of ['medieval', 'modern', 'future']) assert.ok(ids.includes(id), id);
-  for (const n of ['MEDIEVAL', 'MODERN', 'FUTURE']) assert.ok(names.includes(n), n);
+  assert.ok(ids.length >= 3, `themes: ${ids}`);
+  // Each folder's theme is an exported name the checker looks for.
+  for (const id of ids) assert.ok(names.includes(id.toUpperCase()), `themes/${id}/index.js exports ${id.toUpperCase()}`);
 });
 
 test('the checker catches each way of naming a theme', () => {
@@ -49,6 +56,15 @@ test('the checker catches each way of naming a theme', () => {
     "import { MEDIEVAL } from './themes/medieval/index.js';",
     "import { cornice } from '../themes/modern/economy.js';",
     "const t = await import('./themes/future/index.js');",
+    "import './themes/northpole/index.js';",
+    "export { FUTURE } from './themes/future/index.js';",
+    'const lit = state.T === THEMES.future;',
+    "if (THEMES['modern'] !== T) return;",
+    "if (state.T.id\n    === 'future') robots();",
+    "if (state.T.name === 'Modern') return;",
+    'switch (state.T.id) { default: }',
+    "if (state.T['robots']) robot();",
+    'const { robots } = state.T;',
   ];
   for (const line of bad) assert.equal(breaches('x.js', line).length, 1, line);
   const fine = [
@@ -59,6 +75,9 @@ test('the checker catches each way of naming a theme', () => {
     "if (label === 'future') park();",
     'state.T.people.draw(c, x, y);',
     "const MEDIEVAL_ROW = 3;",
+    "if (row.id === 'x') pick(row);",
+    'state.T = THEMES[themeName];',
+    "const T = THEMES[state.T.pair] || THEMES.medieval;",
   ];
   for (const line of fine) assert.deepEqual(breaches('x.js', line), [], line);
 });
