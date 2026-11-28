@@ -23,7 +23,10 @@
  *   labels, focus, weather, people, ... and every drawing slot.
  *
  * Slots: a feature module asks the theme for a slot (`state.T.<slot>`) and
- * never compares theme identities (#603). Each slot, what it draws, and the
+ * never compares theme identities (#603): tools/village-tests/
+ * themecontract.test.mjs fails on a module outside themes/ that compares a
+ * theme or its id, reads state.T.robots, or imports a theme's folder (#605).
+ * Each slot, what it draws, and the
  * status marks it must keep:
  *   people   who the villagers are (people.js's person(), #607):
  *              { style, body, dress, sash?, draw?, everyStatus? }
