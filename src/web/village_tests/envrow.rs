@@ -28,7 +28,7 @@ fn village_html_loads_the_ship_and_sails_it_on_a_release() {
     assert!(body.contains("vessel: ship,"));
     assert_eq!(body.matches("hold: [[").count(), 3, "medieval, modern and future each have a hold");
     assert_eq!(body.matches("vessel(c, x, cy, t, ox, oy) {").count(), 2, "the rocket and the shuttle");
-    assert_eq!(body.matches(" flies: true,").count(), 2, "the rocket and the shuttle lift off; the ship sails");
+    assert_eq!(body.matches(" flies: true,").count(), 3, "the rocket, the shuttle and the sleigh lift off; the ship sails");
     assert!(body.contains("oy: flies ? -p * (lay.canalY + 64) : 0"));
     // Clicking: the ship's cargo and next release, a departed ship, the harbour's last release.
     assert!(body.contains("line: `Next release: ${n} ${n === 1 ? work : work + 's'}${name ? ' since ' + name : ''}`"));

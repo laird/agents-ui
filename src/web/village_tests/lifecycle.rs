@@ -125,7 +125,7 @@ fn village_html_shows_each_crates_priority_epic_state_and_number() {
     // Every theme marks all four priorities, each its own way.
     assert!(body.contains("export const PRIOCOL = { P0: '#e02828', P1: '#f07020', P2: '#f8d040', P3: '#9898a8' };"));
     // (crates are 2× sprites, crates.js: tools/village-tests/crates.test.mjs reads each theme's marks back.)
-    assert_eq!(body.matches("if (PRIOCOL[pr]) prioRun(d, ").count(), 3, "medieval, modern and future");
+    assert_eq!(body.matches("if (PRIOCOL[pr]) prioRun(d, ").count(), 4, "medieval, modern, future and the North Pole");
     // Not by colour alone (#443): each level is its own pattern, and each note its own glyph.
     assert!(body.contains("P1: k => k < end || k >= len - end,"));
     assert_eq!(body.matches("notes.slice(0, 8).forEach((n, i) => note(c, x + 2 + (i % 4) * 4, y + 2 + Math.floor(i / 4) * 4, n.label, ").count(), 3, "every theme's board");
