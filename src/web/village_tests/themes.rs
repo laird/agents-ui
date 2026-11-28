@@ -72,7 +72,7 @@ fn the_north_pole_theme_is_offered_in_the_style_picker() {
     // Its weather: a blizzard when red, and a sky drawn under every build's
     // weather. Each theme's weather draws its own storm and squall (#609).
     assert!(np.contains("weather: NORTHPOLE_WEATHER,"));
-    let sky = village_asset("themes/northpole/sky.js").unwrap().1;
+    let sky = village_asset("themes/northpole/world.js").unwrap().1;
     assert!(sky.contains("style: 'blizzard'") && sky.contains("sky: npSky"));
     assert!(sky.contains("snow(c, 0, 4, W, H - 4, Math.floor(W / 2), this.rain, t, 3);"));
     let weather = village_asset("weather.js").unwrap().1;

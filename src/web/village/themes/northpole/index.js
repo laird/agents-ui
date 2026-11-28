@@ -2,7 +2,7 @@
 import { registerTheme } from '../registry.js';
 import { NPC } from './colours.js';
 import { npBorder, npChannel, npDecor, npGround, npRoad, npTree, npYard } from './scenery.js';
-import { NORTHPOLE_WEATHER } from './sky.js';
+import { NORTHPOLE_WEATHER } from './world.js';
 /* ---------- North Pole ----------
  * The village at the mythical North Pole: snow for ground, packed-snow
  * roads, frozen rivers, an Arctic sea, snowy pines with fairy lights. It
@@ -16,7 +16,7 @@ export const NORTHPOLE = {
   pair: 'modern',
   // The keyboard's focus ring (keynav.js): candy red, plain on snow.
   focus: NPC.red,
-  // A red build is a blizzard; every build has snowfall (sky.js).
+  // A red build is a blizzard; every build has snowfall (world.js, sky.js).
   weather: NORTHPOLE_WEATHER,
   // Fog over a stop nothing reports is a freezing mist: pale ice blue.
   fog: { wash: '214,232,248', wisp: ['rgba(240,250,255,.42)', 'rgba(160,196,228,.28)'] },

@@ -105,8 +105,9 @@
  *              squall(c, x0, y0, w, t), storm(c, lay, W, H, t), sky? }, in
  *            scene pixels with weatherart.js's helpers. `words` names its
  *            storm in the Key, and `drizzle` a running build; a weather with
- *            a `flash` has lightning. `fall` is what comes down (weatherart's
- *            rain or snow, same arguments), in a drizzle and the Key. squall
+ *            a `flash` has lightning. `fall` is what comes down in a drizzle
+ *            and the Key: weatherart's rain or snow, called (c, x0, y0, w, h,
+ *            n, col, t, 2), the 2 a streak's length or the snow's wind. squall
  *            draws what the cloud over the gatehouse brings; storm draws the
  *            red build over the whole village; sky(c, W, H, t, kind, build),
  *            if any, draws under every build's weather (#597). squall and
