@@ -219,7 +219,7 @@ fn village_html_orders_and_moves_keyboard_targets() {
     assert!(dialogs.contains(r#"data-key="${esc(o.key || '')}""#), "answer buttons carry their key");
     let css = village_asset("village.css").unwrap().1;
     assert!(css.contains("outline: 3px solid var(--focus, var(--gold))"));
-    for theme in ["themes/medieval/index.js", "themes/modern/index.js", "themes/future/index.js"] {
+    for theme in ["themes/medieval/index.js", "themes/modern/index.js", "themes/future/index.js", "themes/northpole/index.js"] {
         assert!(village_asset(theme).unwrap().1.contains("  focus: "), "{theme} has no focus colour");
     }
     // The screensaver still closes on any key, ahead of the map's keys.

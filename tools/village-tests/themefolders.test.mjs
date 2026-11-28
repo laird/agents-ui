@@ -15,15 +15,15 @@ globalThis.window ??= {}; // state.js reads window.matchMedia, when there is one
 
 const { THEMES, registerTheme, themeList } = await import(new URL('themes/registry.js', VILLAGE));
 for (const f of generatedThemes()) await import(new URL(f, VILLAGE));
-const builtIn = ['medieval', 'modern', 'future'];
+const builtIn = ['medieval', 'modern', 'future', 'northpole'];
 
-test('the three themes are folders, listed in picker order, and main.js names none', () => {
+test('the built-in themes are folders, listed in picker order, and main.js names none', () => {
   assert.deepEqual(generatedThemes(), builtIn.map(id => `themes/${id}/index.js`));
   assert.deepEqual(themeList().map(t => t.id).filter(id => builtIn.includes(id)), builtIn);
   const main = fs.readFileSync(new URL('main.js', VILLAGE), 'utf8');
   assert.match(main, /^import '\.\/themes\.js';$/m);
-  assert.doesNotMatch(main, /medieval|modern|future/);
-  assert.deepEqual(pageModules().slice(0, 3), generatedThemes());
+  assert.doesNotMatch(main, /medieval|modern|future|northpole/);
+  assert.deepEqual(pageModules().slice(0, builtIn.length), generatedThemes());
 });
 
 test('a theme folder added under themes/ is found and offered with no other edit', async () => {
@@ -41,10 +41,10 @@ test('a theme folder added under themes/ is found and offered with no other edit
       `export const FIXTURE = { id: 'fixture', order: 25, name: 'Fixture', extends: 'medieval' };\n` +
       `registerTheme(FIXTURE);\n`);
     // build.rs's rule puts it between Modern (20) and Future (30)...
-    assert.deepEqual(themeFolders(root).map(t => t.id), ['medieval', 'modern', 'fixture', 'future']);
+    assert.deepEqual(themeFolders(root).map(t => t.id), ['medieval', 'modern', 'fixture', 'future', 'northpole']);
     // ...and once loaded, the picker (data.js iterates themeList) offers it there.
     await import(pathToFileURL(path.join(root, 'themes', 'fixture', 'index.js')).href);
-    assert.deepEqual(themeList().map(t => t.id), ['medieval', 'modern', 'fixture', 'future']);
+    assert.deepEqual(themeList().map(t => t.id), ['medieval', 'modern', 'fixture', 'future', 'northpole']);
     assert.equal(THEMES.fixture.name, 'Fixture');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

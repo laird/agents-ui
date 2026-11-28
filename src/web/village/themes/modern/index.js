@@ -31,6 +31,8 @@ export const MODERN = {
   focus: MC.crane,
   // A broken build downtown: brown smog, and an alarm light on every roof.
   weather: { style: 'smog', cloud: '#8a7a5c', cloudD: '#5c5240', rain: '#b8b0a0', tint: 'rgba(96,74,40,0.30)', alarm: '#ff3030' },
+  // Fog over a stop nothing reports (featureart.js): grey city smog.
+  fog: { wash: '170,176,196', wisp: ['rgba(226,228,238,.32)', 'rgba(150,156,176,.22)'] },
   labels: { docks: 'Mailroom', board: 'Whiteboard', houses: 'Offices', quay: 'Loading bay', castle: 'Launch pad', hall: 'Headquarters', ship: 'Rocket', sails: 'lifts off', gate: 'QA checkpoint' },
   towers: [[3, -51, 6, 43], [12, -51, 18, 43]],
   /* The lawn, roads, paving and the traffic road, wholly at 2× (#452, #471). */

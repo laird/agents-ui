@@ -55,12 +55,12 @@ test("the key's groups keep the order they had when main.js listed every module"
 });
 
 test('the themes register in the Style picker order', () => {
-  assert.deepEqual(Object.keys(THEMES).slice(0, 3), ['medieval', 'modern', 'future']);
+  assert.deepEqual(Object.keys(THEMES).slice(0, 4), ['medieval', 'modern', 'future', 'northpole']);
 });
 
 test('main.js loads the themes and layout.js, then every module', () => {
   const page = pageModules();
-  assert.deepEqual(page.slice(0, 4), ['themes/medieval/index.js', 'themes/modern/index.js', 'themes/future/index.js', 'layout.js']);
+  assert.deepEqual(page.slice(0, 5), ['themes/medieval/index.js', 'themes/modern/index.js', 'themes/future/index.js', 'themes/northpole/index.js', 'layout.js']);
   const main = fs.readFileSync(new URL('main.js', VILLAGE), 'utf8');
   assert.match(main, /^import '\.\/modules\.js';$/m);
   // Every script but main.js, so a new module needs no edit to load.

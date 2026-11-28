@@ -102,18 +102,19 @@ export function bargeArt(c, x, y, col, t) {
 export const FOG_EDGE = 8, FOG_STEP = 0.06;
 /* How opaque the wash is `d` detail pixels in from its edge. */
 export const fogAlpha = d => 1 - (1 - FOG_STEP) ** Math.min(FOG_EDGE, Math.max(0, Math.floor(d) + 1));
-const FOG_RGB = th => th === MODERN ? '170,176,196' : th === FUTURE ? '60,52,110' : '206,210,230';
+/* The fog's colours, the theme's `fog` slot: `wash` the r,g,b of its boxes,
+ * `wisp` its light and dark wisps. A theme without one gets the village's. */
+const FOG = { wash: '206,210,230', wisp: ['rgba(250,251,255,.36)', 'rgba(176,182,210,.26)'] };
+const fogOf = th => (th && th.fog) || FOG;
 /* One of the wash's boxes, in theme `th`. */
-export const fogWash = th => `rgba(${FOG_RGB(th)},${FOG_STEP})`;
-const WISP = th => th === MODERN ? ['rgba(226,228,238,.32)', 'rgba(150,156,176,.22)']
-  : th === FUTURE ? ['rgba(150,128,232,.3)', 'rgba(30,24,70,.22)'] : ['rgba(250,251,255,.36)', 'rgba(176,182,210,.26)'];
+export const fogWash = th => `rgba(${fogOf(th).wash},${FOG_STEP})`;
 
 /* Fog over a w×h scene box at (x, y): the soft-edged wash, and layers of
  * faint wisps drifting slowly across it, each its own way, kept clear of
  * the box's edge so it stays soft. In theme `th` (the key draws it for the
  * theme it shows). */
 export function fogArt(c, x, y, w, h, t, th = state.T) {
-  const W = 2 * w, H = 2 * h, [light, dark] = WISP(th), wash = fogWash(th);
+  const W = 2 * w, H = 2 * h, [light, dark] = fogOf(th).wisp, wash = fogWash(th);
   const m = Math.min(FOG_EDGE >> 1, W >> 2, H >> 2);
   const run = (g, a, b, j, col) => { a = Math.max(m, a); b = Math.min(W - m, b); if (b > a && j >= m && j < H - m) px(g, a, j, b - a, 1, col); };
   detail(c, x, y, g => {

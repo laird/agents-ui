@@ -57,6 +57,25 @@ fn village_html_future_theme_fills_every_slot() {
     assert!(body.contains("if (!state.reduce && blink(t + (h % 300), 120))"));
 }
 
+/// #597: the North Pole theme registers, the Style picker offers it, and it
+/// borrows from the Medieval theme what it does not draw yet.
+#[test]
+fn the_north_pole_theme_is_offered_in_the_style_picker() {
+    let body = &village_source();
+    let np = village_asset("themes/northpole/index.js").unwrap().1;
+    assert!(np.contains("registerTheme(NORTHPOLE);") && np.contains("id: 'northpole', order: 40,"));
+    assert!(np.contains("name: 'North Pole',") && np.contains("extends: 'medieval',"));
+    // The picker lists every registered theme by name: North Pole among them.
+    assert!(body.contains("for (const th of themeList(THEMES)) themePick.add(new Option(th.name, th.id));"));
+    let list = village_asset("themes.js").unwrap().1;
+    assert!(list.contains("import './themes/northpole/index.js';"));
+    // Its weather: a blizzard when red, and a sky drawn under every build's weather.
+    assert!(np.contains("style: 'blizzard'") && np.contains("sky: npSky"));
+    let weather = village_asset("weather.js").unwrap().1;
+    assert!(weather.contains("if (wx.sky) wx.sky(c, W, H, t, kind, v.build);"));
+    assert!(weather.contains("} else if (wx.style === 'blizzard') {"));
+}
+
 /// build.rs itself, so its theme discovery runs on fixtures here (#604).
 #[allow(dead_code)]
 #[path = "../../../build.rs"]
@@ -66,10 +85,10 @@ mod build_script;
 fn themes_js_imports_every_theme_folder_in_order() {
     let list = village_asset("themes.js").unwrap().1;
     let imports: Vec<&str> = list.lines().filter(|l| l.starts_with("import ")).collect();
-    assert_eq!(imports, ["import './themes/medieval/index.js';", "import './themes/modern/index.js';", "import './themes/future/index.js';"]);
+    assert_eq!(imports, ["import './themes/medieval/index.js';", "import './themes/modern/index.js';", "import './themes/future/index.js';", "import './themes/northpole/index.js';"]);
     let main = village_asset("main.js").unwrap().1;
     assert!(main.contains("import './themes.js';"));
-    for name in ["medieval", "modern", "future"] {
+    for name in ["medieval", "modern", "future", "northpole"] {
         assert!(!main.contains(name), "main.js names the {name} theme");
     }
 }

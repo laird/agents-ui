@@ -2,7 +2,7 @@
  * No DOM, so node tests it (tools/village-tests/weatherart.test.mjs).
  *
  * What weather.js draws over the village, in detail pixels (detail.js):
- * rain, cloud banks, the lightning bolt, the roofs' alarm lamps, the BUILD
+ * rain, snow, cloud banks, the lightning bolt, the roofs' alarm lamps, the BUILD
  * BROKEN sign and the blamed commit's crate. Every function still takes
  * scene pixels, and covers the same scene pixels as it always did. */
 import { state } from './state.js';
@@ -21,6 +21,23 @@ export function rain(c, x0, y0, w, h, n, col, t, len = 3) {
       const dx = 2 * x + (i % 2);
       px(d, dx, 2 * y, 1, 2 * len - 1, col);
       px(d, dx, 2 * y + 2 * len - 1, 1, 1, 'rgba(255,255,255,.45)');
+    }
+  });
+}
+
+/* Snow over a box (scene pixels): `n` deterministic flakes falling with
+ * `t`, blown sideways `wind` scene pixels for every one they fall (0: straight
+ * down), every third a little star of five detail pixels, the rest a dot.
+ * With motion reduced they hold still. */
+export function snow(c, x0, y0, w, h, n, col, t, wind = 0) {
+  t = state.reduce ? 0 : t;
+  detail(c, 0, 0, d => {
+    for (let i = 0; i < n; i++) {
+      const fall = t / (14 + (i % 5) * 3), y = y0 + Math.floor((i * 53 + fall) % h);
+      const x = x0 + ((Math.floor(i * 37 + (i >> 3) * 11 + fall * wind) % w) + w) % w;
+      const X = 2 * x + (i % 2), Y = 2 * y;
+      if (i % 3 === 0) { px(d, X - 1, Y, 3, 1, col); px(d, X, Y - 1, 1, 3, col); }
+      else px(d, X, Y, 1 + (i % 2), 1, col);
     }
   });
 }
@@ -60,21 +77,22 @@ export function bolt(c, x, y) {
 }
 
 /* An alarm lamp, 3 by 2 scene pixels at (x, y): a dark housing, the lens
- * lit `col` or dimmed, a glint on it when lit. */
-export function alarmLamp(c, x, y, on, col) {
+ * lit `col` or dimmed to `off`, a glint on it when lit. */
+export function alarmLamp(c, x, y, on, col, off = P.redD) {
   detail(c, x, y, d => {
     px(d, 0, 0, 6, 4, P.o); px(d, 1, 3, 4, 1, P.dark);
-    px(d, 2, 0, 2, 3, on ? col : P.redD);
+    px(d, 2, 0, 2, 3, on ? col : off);
     if (on) px(d, 2, 0, 1, 1, P.white);
   });
 }
 
-/* Blinking red lights: one on each house's roof, and at the hall. */
+/* Blinking lights (red alarms, or a theme's lanterns): one on each house's
+ * roof, and at the hall. */
 export function alarms(c, lay, wx, t) {
   // Neighbours alternate; with motion reduced every lamp stays lit.
   const lit = k => state.reduce || blink(t, 420) === (k % 2 === 0);
-  (lay.lots || []).forEach((l, k) => alarmLamp(c, l.x + 7, l.y - 13, lit(k), wx.alarm));
-  alarmLamp(c, lay.hallX + 15, 5, lit(0), wx.alarm);
+  (lay.lots || []).forEach((l, k) => alarmLamp(c, l.x + 7, l.y - 13, lit(k), wx.alarm, wx.alarmOff));
+  alarmLamp(c, lay.hallX + 15, 5, lit(0), wx.alarm, wx.alarmOff);
 }
 
 /* The BUILD BROKEN sign at scene (x, y): a red board 26 by 9 on two posts

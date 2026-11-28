@@ -54,6 +54,8 @@ export const FUTURE = {
   focus: F.cyan,
   // A broken build in orbit: a red alert, pulsing, with light bars and roof alarms.
   weather: { style: 'alert', cloud: '#501828', cloudD: '#300818', rain: '#ff7090', tint: 'rgba(224,24,48,0.20)', alarm: '#ff2040' },
+  // Fog over a stop nothing reports (featureart.js): a violet nebula.
+  fog: { wash: '60,52,110', wisp: ['rgba(150,128,232,.3)', 'rgba(30,24,70,.22)'] },
   labels: { docks: 'Cargo bay', board: 'Holo-board', houses: 'Pods', quay: 'Launch rail', castle: 'Spaceport', hall: 'Command dome', ship: 'Shuttle', sails: 'launches', gate: 'Scanner arch' },
   towers: [[2, -58, 9, 50], [13, -55, 18, 45]],
   /* The deck, walkways, tiles and the plasma canal, wholly at 2× (#453, #471). */
