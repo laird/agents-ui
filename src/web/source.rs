@@ -197,7 +197,8 @@ impl IssueTracker for GitHubIssues {
     }
     fn issues<'a>(&'a self, transport: &'a ServerTransport, repo: &'a Path, _project: &'a str) -> BoxFuture<'a, Vec<IssueSnapshot>> {
         Box::pin(async move {
-            let Ok(list) = crate::github::fetch_issues(transport, repo).await else {
+            // Re-read only when the repo changed (#615).
+            let Some(list) = super::ghmemo::read(transport, repo, &crate::github::open_issue_args()).await.and_then(|o| crate::github::parse_issues_json(&o).ok()) else {
                 return Vec::new();
             };
             // `gh` reports each issue's URL; the origin remote is only a
@@ -213,11 +214,15 @@ impl IssueTracker for GitHubIssues {
         Box::pin(self.links.features(transport, repo))
     }
     fn merge_comments<'a>(&'a self, transport: &'a ServerTransport, repo: &'a Path) -> BoxFuture<'a, Vec<(u32, String, String)>> {
-        Box::pin(async move { crate::github::fetch_merge_comments(transport, repo).await.unwrap_or_default() })
+        Box::pin(async move {
+            let out = super::ghmemo::read(transport, repo, &crate::github::merge_comment_args(chrono::Utc::now())).await;
+            out.map(|o| crate::github::parse_merge_comments(&o)).unwrap_or_default()
+        })
     }
     fn closed<'a>(&'a self, transport: &'a ServerTransport, repo: &'a Path) -> BoxFuture<'a, Vec<IssueSnapshot>> {
         Box::pin(async move {
-            let list = crate::github::fetch_closed_issues(transport, repo).await.unwrap_or_default();
+            let out = super::ghmemo::read(transport, repo, &crate::github::closed_issue_args()).await;
+            let list = out.and_then(|o| crate::github::parse_issues_json(&o).ok()).unwrap_or_default();
             list.iter().map(|i| IssueSnapshot::from_issue(i, None)).collect()
         })
     }
@@ -226,6 +231,7 @@ impl IssueTracker for GitHubIssues {
     }
     fn forget(&self, repo: &Path) {
         self.summaries.forget(repo);
+        super::ghmemo::forget(repo);
     }
 }
 

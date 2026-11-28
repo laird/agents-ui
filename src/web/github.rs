@@ -344,8 +344,8 @@ pub async fn fetch(transport: &ServerTransport, repo: &Path, integration: &str) 
     .map(|s| s.to_string())
     .collect();
     let gh = |args: Vec<String>| async move {
-        let out = crate::github::gh_repo_read(transport, repo, &args).await.ok()?;
-        out.status.success().then_some(out.stdout)
+        // Re-read only when the repo changed (#615).
+        super::ghmemo::read(transport, repo, &args).await
     };
     let issues = gh(args);
     let prs = gh(PR_LIST.iter().map(|s| s.to_string()).collect());

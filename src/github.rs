@@ -306,28 +306,20 @@ pub async fn gh_repo_read(
     transport.read("gh", args, Some(repo_path)).await
 }
 
+/// `gh issue list` of the open issues, as [`fetch_issues`] asks for them.
+pub fn open_issue_args() -> Vec<String> {
+    // `body` for the dependency lines (see `parse_dependencies`).
+    ["issue", "list", "--state", "open", "--limit", "100", "--json", "number,title,state,labels,url,body"].map(String::from).to_vec()
+}
+
 /// Fetch open issues for the repo at the given path using `gh`.
 pub async fn fetch_issues(
     transport: &ServerTransport,
     repo_path: &Path,
 ) -> std::result::Result<Vec<GitHubIssue>, GhError> {
-    let output = gh_repo_read(
-        transport,
-        repo_path,
-        &[
-            "issue".to_string(),
-            "list".to_string(),
-            "--state".to_string(),
-            "open".to_string(),
-            "--limit".to_string(),
-            "100".to_string(),
-            "--json".to_string(),
-            // `body` for the dependency lines (see `parse_dependencies`).
-            "number,title,state,labels,url,body".to_string(),
-        ],
-    )
-    .await
-    .map_err(|e| GhError::Transient(e.to_string()))?;
+    let output = gh_repo_read(transport, repo_path, &open_issue_args())
+        .await
+        .map_err(|e| GhError::Transient(e.to_string()))?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -337,34 +329,18 @@ pub async fn fetch_issues(
     parse_issues_json(&output.stdout).map_err(|e| GhError::Transient(e.to_string()))
 }
 
-/// Recently closed issues: what landed work was, once its issue closed.
-pub async fn fetch_closed_issues(transport: &ServerTransport, repo_path: &Path) -> std::result::Result<Vec<GitHubIssue>, GhError> {
-    let args: Vec<String> = ["issue", "list", "--state", "closed", "--limit", "200", "--json", "number,title,state,labels,url"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
-    let output = gh_repo_read(transport, repo_path, &args).await.map_err(|e| GhError::Transient(e.to_string()))?;
-    if !output.status.success() {
-        return Err(classify_gh_error(&String::from_utf8_lossy(&output.stderr)));
-    }
-    parse_issues_json(&output.stdout).map_err(|e| GhError::Transient(e.to_string()))
+/// `gh issue list` of the recently closed issues: what landed work was, once its issue closed.
+pub fn closed_issue_args() -> Vec<String> {
+    ["issue", "list", "--state", "closed", "--limit", "200", "--json", "number,title,state,labels,url"].map(String::from).to_vec()
 }
 
-/// The merge job's comments on issues updated in the last two days, as
-/// `(issue, createdAt, body)`: where the gate handed work back (#431). One
-/// search, not a call per issue; only comments that look like the job's.
-pub async fn fetch_merge_comments(transport: &ServerTransport, repo_path: &Path) -> std::result::Result<Vec<(u32, String, String)>, GhError> {
-    let since = (chrono::Utc::now() - chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
+/// `gh issue list` of the issues updated in the last two days whose comments
+/// look like the merge job's: where the gate handed work back (#431). One
+/// search, not a call per issue; [`parse_merge_comments`] reads it.
+pub fn merge_comment_args(now: chrono::DateTime<chrono::Utc>) -> Vec<String> {
+    let since = (now - chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
     let search = format!("\"Auto-merge to\" in:comments updated:>={since}");
-    let args: Vec<String> = ["issue", "list", "--state", "all", "--limit", "50", "--search", &search, "--json", "number,comments"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
-    let output = gh_repo_read(transport, repo_path, &args).await.map_err(|e| GhError::Transient(e.to_string()))?;
-    if !output.status.success() {
-        return Err(classify_gh_error(&String::from_utf8_lossy(&output.stderr)));
-    }
-    Ok(parse_merge_comments(&output.stdout))
+    ["issue", "list", "--state", "all", "--limit", "50", "--search", &search, "--json", "number,comments"].map(String::from).to_vec()
 }
 
 /// `gh issue list --json number,comments` → the comments that start like the merge job's.
@@ -634,7 +610,7 @@ impl FeatureLinks {
     }
 }
 
-fn parse_issues_json(bytes: &[u8]) -> Result<Vec<GitHubIssue>> {
+pub(crate) fn parse_issues_json(bytes: &[u8]) -> Result<Vec<GitHubIssue>> {
     let raw: Vec<GhIssueJson> =
         serde_json::from_slice(bytes).context("Failed to parse gh issue list JSON")?;
 
@@ -664,13 +640,15 @@ mod tests {
     /// a proof: it checks which helper each file names.
     #[test]
     fn web_pages_read_gh_with_a_timeout() {
+        // Lists re-read only on a change (#615) go through ghmemo, which reads with gh_repo_read.
         for (name, src) in [
             ("crossrepo.rs", include_str!("web/crossrepo.rs")),
             ("github.rs", include_str!("web/github.rs")),
             ("travel.rs", include_str!("web/travel.rs")),
             ("issue.rs", include_str!("web/issue.rs")),
+            ("ghmemo.rs", include_str!("web/ghmemo.rs")),
         ] {
-            assert!(src.contains("gh_repo_read("), "src/web/{name} reads gh with gh_repo_read");
+            assert!(src.contains("gh_repo_read(") || src.contains("ghmemo::read("), "src/web/{name} reads gh with gh_repo_read");
             assert!(!src.contains("gh_repo_output("), "src/web/{name}: use gh_repo_read for a read, not the unbounded gh_repo_output");
         }
         // Deployments, releases, tags and the build page's check runs come

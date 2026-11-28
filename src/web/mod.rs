@@ -13,6 +13,7 @@ pub mod feature;
 pub mod flaky;
 pub mod framework;
 pub mod gate;
+pub mod ghmemo;
 pub mod github;
 pub mod grid;
 pub mod herdr;

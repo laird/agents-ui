@@ -387,17 +387,14 @@ async fn read_repo(transport: &ServerTransport, dir: &Path) -> RepoRead {
         return RepoRead::default();
     }
     let args: Vec<String> = ["issue", "list", "--state", "all", "--limit", "300", "--json", "number,title,state,stateReason,body"].map(String::from).to_vec();
-    let mut issues = match crate::github::gh_repo_read(transport, dir, &args).await {
-        Ok(out) if out.status.success() => serde_json::from_slice::<Vec<CrossIssue>>(&out.stdout).ok(),
-        _ => None,
-    };
+    // Re-read only when the repo changed (#615).
+    let mut issues = super::ghmemo::read(transport, dir, &args).await.and_then(|out| serde_json::from_slice::<Vec<CrossIssue>>(&out).ok());
     // GitHub's own relations (#532); a failed read leaves the bodies' alone.
     if let (Some(list), Some((owner, name))) = (issues.as_mut(), slug.as_deref().and_then(|s| s.split_once('/'))) {
         let args: Vec<String> =
             vec!["api".into(), "graphql".into(), "-f".into(), format!("query={NATIVE_QUERY}"), "-f".into(), format!("owner={owner}"), "-f".into(), format!("name={name}")];
-        if let Ok(out) = crate::github::gh_repo_read(transport, dir, &args).await
-            && out.status.success()
-            && let Some(native) = parse_native(&out.stdout)
+        if let Some(out) = super::ghmemo::read(transport, dir, &args).await
+            && let Some(native) = parse_native(&out)
         {
             attach_native(list, &native);
         }
