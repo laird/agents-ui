@@ -55,8 +55,9 @@
  *            trim, glass, coin, board, bar, door }; roof and trim draw the
  *            roof and the walls' beams or columns in those colours (k).
  *   coins(d, n, s)   a house's token use (coins.js): `n` of s.max coins,
- *            s.w wide, s.rows rows each, standing on row s.base. n must read
- *            as a height: one more coin, or a fuller meter, per doubling.
+ *            s.w wide, s.rows rows each, standing on row s.base. coins.js
+ *            decides n (one more per doubling of the day's use); the slot must
+ *            show it as a height, a taller stack or a fuller meter.
  *   barrel(d, level, s)   a house's context (barrels.js): the container,
  *            s.w × s.h, calling level() to draw the fill in its window
  *            (x 2-5, rows 2-13). The fill's colour and its flash at 95% are
