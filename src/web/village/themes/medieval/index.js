@@ -13,6 +13,7 @@ import { MEDIEVAL_PEOPLE } from './people.js';
 import { MEDIEVAL_ECONOMY } from './economy.js';
 import { MEDIEVAL_BANNER, MEDIEVAL_DEBRIS, MEDIEVAL_ENV, MEDIEVAL_HALL_POLE, medievalBarge, medievalRework } from './pipeline.js';
 import { MEDIEVAL_WEATHER, MEDIEVAL_WORLD } from './world.js';
+import { MEDIEVAL_SOUNDS } from './sounds.js';
 
 /* ---------- Decoration ----------
  * Free ground is never left bare: bushes, flowerbeds, rocks, hay and
@@ -173,7 +174,7 @@ export const MEDIEVAL = {
   people: MEDIEVAL_PEOPLE, steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD],
   // The pipeline's art and a world's (#609): pipeline.js, world.js.
   banner: MEDIEVAL_BANNER, rework: medievalRework, debris: MEDIEVAL_DEBRIS, env: MEDIEVAL_ENV, barge: medievalBarge,
-  hallPole: MEDIEVAL_HALL_POLE, world: MEDIEVAL_WORLD
+  hallPole: MEDIEVAL_HALL_POLE, world: MEDIEVAL_WORLD, sounds: MEDIEVAL_SOUNDS
 };
 
 registerTheme(MEDIEVAL);

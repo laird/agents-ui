@@ -121,7 +121,11 @@
  *            storm are called as methods and read their colours from `this`,
  *            so a theme that overrides `weather` gives the whole slot, e.g.
  *            `{ ...parent.weather, alarm }`. The clouds and the BUILD BROKEN
- *            sign are every theme's. Nothing may flash with state.reduce. */
+ *            sign are every theme's. Nothing may flash with state.reduce.
+ *   sounds   the screensaver's quiet cues in the theme's voice (sounds.js,
+ *            #489, #614): { bell, thunder, birdsong, horn }, each a list of
+ *            notes made with soundcues.js's tone(), hiss() and chirps().
+ *            Which cue plays, and when, is every theme's (soundcues.js). */
 export const THEMES = {};
 
 /* A theme that extends another: its own slots, and the parent's for the

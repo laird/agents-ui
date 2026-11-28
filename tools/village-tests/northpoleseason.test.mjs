@@ -14,7 +14,7 @@ performance.now = () => 0;
 const { THEMES } = await import(new URL('themes/registry.js', VILLAGE));
 for (const id of ['medieval', 'modern', 'future', 'northpole']) await import(new URL(`themes/${id}/index.js`, VILLAGE));
 const { chooseTheme, seasonalTheme } = await import(new URL('themes/season.js', VILLAGE));
-const { CUES, CUE_SOUNDS, cueSounds } = await import(new URL('soundcues.js', VILLAGE));
+const { CUES } = await import(new URL('soundcues.js', VILLAGE));
 
 test('its season is declared as metadata: Dec 1 to Jan 6', () => {
   assert.deepEqual(THEMES.northpole.season, { from: '12-01', to: '01-06' });
@@ -51,7 +51,7 @@ test('the page opens in it in season unless the viewer picked a theme then; ?the
 });
 
 test('its release cue is sleigh bells: short bright jingles, not the ship\'s horn; the rest is Medieval\'s', () => {
-  const np = cueSounds('northpole'), med = CUE_SOUNDS.medieval;
+  const np = THEMES.northpole.sounds, med = THEMES.medieval.sounds;
   for (const cue of CUES) if (cue !== 'horn') assert.equal(np[cue], med[cue], cue);
   assert.notDeepEqual(np.horn, med.horn);
   assert.ok(np.horn.length >= 8, 'many small bells');

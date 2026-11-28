@@ -13,6 +13,7 @@ import { futureCargo, futureGate, futurePort, futureShuttle } from './port.js';
 import { FUTURE_ECONOMY } from './economy.js';
 import { FUTURE_BANNER, FUTURE_DEBRIS, FUTURE_ENV, FUTURE_HALL_POLE, futureBarge, futureRework } from './pipeline.js';
 import { FUTURE_WEATHER, FUTURE_WORLD } from './world.js';
+import { FUTURE_SOUNDS } from './sounds.js';
 /* ---------- Future ----------
  * A space station worked by little robots: deck plates for ground, light-
  * strip walkways for roads, a plasma canal, habitat pods with portholes. It
@@ -301,7 +302,7 @@ export const FUTURE = {
   steam: [F.cyanL, F.hullD], sign: [P.o, F.navy, F.cyan],
   // The pipeline's art and a world's (#609): pipeline.js, world.js.
   banner: FUTURE_BANNER, rework: futureRework, debris: FUTURE_DEBRIS, env: FUTURE_ENV, barge: futureBarge,
-  hallPole: FUTURE_HALL_POLE, world: FUTURE_WORLD
+  hallPole: FUTURE_HALL_POLE, world: FUTURE_WORLD, sounds: FUTURE_SOUNDS
 };
 
 registerTheme(FUTURE);

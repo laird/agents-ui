@@ -13,6 +13,7 @@ import { MODERN_WEATHER, MODERN_WORLD } from './world.js';
 import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './houses.js';
 import { modernGate, modernPad, modernRocket, modernTruck } from './port.js';
 import { MODERN_ECONOMY } from './economy.js';
+import { MODERN_SOUNDS } from './sounds.js';
 
 /* A manhole cover, 5 detail pixels square: a dark rim, a lit edge on top
  * and a cross-hatch in the iron. */
@@ -278,7 +279,7 @@ export const MODERN = {
   steam: [P.white, M.concreteL], sign: [P.o, P.dark, M.led],
   // The pipeline's art and a world's (#609): pipeline.js, world.js.
   banner: MODERN_BANNER, rework: modernRework, debris: MODERN_DEBRIS, env: MODERN_ENV, barge: modernBarge,
-  hallPole: MODERN_HALL_POLE, world: MODERN_WORLD
+  hallPole: MODERN_HALL_POLE, world: MODERN_WORLD, sounds: MODERN_SOUNDS
 };
 
 registerTheme(MODERN);

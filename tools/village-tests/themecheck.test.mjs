@@ -40,6 +40,7 @@ test('a theme that breaks the contract is told each way it does', async () => {
       season: { from: '12-40', to: '01-02' },
       labels: { docks: 'Docks' },
       towers: 'tall',
+      sounds: { bell: [{ at: 0, dur: 1, freq: 440, wave: 'sine', gain: 0.9 }] },
       ground(c, x, y, w, h) { c.fillRect(x, y, w, h); },
       B,
     });`);
@@ -50,9 +51,11 @@ test('a theme that breaks the contract is told each way it does', async () => {
   for (const want of [
     'metadata: `name`', 'metadata: `order`', "`extends: 'northpole'` extends a theme itself", "`pair: 'nowhere'` names no theme",
     'season: {"from":"12-40"', 'slot `towers` is a string; it should be a array', 'labels.board is missing', 'slot `B.workshop` is missing',
+    'sounds.thunder is missing', 'sounds.bell: every note needs', 'at most 0.2 (quiet)',
   ]) assert.ok(found.includes(want), `says: ${want}\n${found}`);
   // Fixed so its slots resolve, the drawing checks run: scene pixels, and a cottage with no status marks.
   Object.assign(THEMES.broken, { name: 'Broken', order: 99, extends: 'medieval', pair: undefined, season: undefined, towers: [], labels: THEMES.medieval.labels, B: { ...THEMES.medieval.B, cottage() {} } });
+  delete THEMES.broken.sounds; // Medieval's, through extends
   const drawn = checkTheme('broken').join('\n');
   assert.match(drawn, /2× art: .* draws \d+ rects in scene pixels/);
   assert.match(drawn, /status: B\.cottage looks the same working as idle/);

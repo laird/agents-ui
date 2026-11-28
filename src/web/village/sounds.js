@@ -3,21 +3,17 @@
  * page is asked with `sound=1` (the launcher adds it for `"sound": true` in
  * screensaver.json). After each poll it compares every village with the last
  * poll (soundcues.js decides), and plays at most one cue in the theme's
- * voice, synthesized with Web Audio: no sound files. Silent in the `dim`
- * hours. A browser that blocks audio until a gesture just stays silent; the
- * launcher's kiosk windows allow it (--autoplay-policy). */
+ * voice: its `sounds` slot (themes/<id>/sounds.js, #614), which a theme
+ * that `extends` another inherits. Synthesized with Web Audio: no sound
+ * files. Silent in the `dim` hours. A browser that blocks audio until a
+ * gesture just stays silent; the launcher's kiosk windows allow it
+ * (--autoplay-policy). */
 import { state } from './state.js';
-import { THEMES } from './themes/registry.js';
 import { dimmedAt, saverOptions } from './saver.js';
-import { cueSnapshot, cueSounds, cuesBetween, pickCue } from './soundcues.js';
+import { cueSnapshot, cuesBetween, pickCue } from './soundcues.js';
 
 const soundOpts = saverOptions(location.search, location.hash);
 let cueAudio = null;
-
-function soundTheme() {
-  const hit = Object.entries(THEMES).find(([, t]) => t === state.T);
-  return hit ? hit[0] : 'medieval';
-}
 
 /* One note: an oscillator, or low-passed noise, under a soft envelope. */
 function cueNote(ctx, out, x, t0) {
@@ -50,7 +46,7 @@ function playCue(cue) {
     cueAudio = cueAudio || new Ctx();
     if (cueAudio.state === 'suspended') cueAudio.resume().catch(() => {});
     const t0 = cueAudio.currentTime + 0.05;
-    for (const x of cueSounds(soundTheme())[cue] || []) cueNote(cueAudio, cueAudio.destination, x, t0);
+    for (const x of state.T?.sounds?.[cue] || []) cueNote(cueAudio, cueAudio.destination, x, t0);
   } catch { /* no audio here: stay silent */ }
 }
 

@@ -105,12 +105,31 @@ arguments, and the status marks it must keep. Medieval
 | The economy | `almanac`, `counting`, `coins`, `barrel`, `well` |
 | The pipeline | `banner`, `rework`, `debris`, `env`, `barge`, `fog`, `hallPole`, `world` |
 | Words and weather | `labels` (a name for every place), `weather`, `focus` |
+| Sound | `sounds` (the screensaver's cues: `bell`, `thunder`, `birdsong`, `horn`) |
 
 \* Optional, even at the root: the village draws without it.
 
 A house is drawn as `B[kind](c, x, y, status, t)`. To recolour one, wrap the
 parent's drawing, as the template does with the cottage. Spread the parent's
 `B` so that every other kind is still there.
+
+**Sounds.** With `sound=1`, the screensaver plays a quiet cue on a
+transition: `bell` when more work waits on you, `thunder` when the build
+breaks, `birdsong` when it's green again, and `horn` when a deploy reaches
+production. Which cue plays, and when, is the same in every theme
+(`soundcues.js`). The theme picks only how each cue sounds. Each cue is a
+list of notes made with `tone()`, `hiss()` and `chirps()` from
+`soundcues.js`, all quiet (gain at most 0.2). A theme that `extends`
+another inherits the parent's `sounds`. To change one cue, spread the
+parent's, as the North Pole does for its sleigh bells
+(`themes/northpole/sounds.js`):
+
+```js
+import { tone } from '../../../soundcues.js';
+import { MEDIEVAL_SOUNDS } from '../../medieval/sounds.js';
+// ...
+sounds: { ...MEDIEVAL_SOUNDS, bell: [tone(0, 1.2, 440, 'triangle', 0.1)] },
+```
 
 **Draw at 2×.** Every sprite is drawn on the detail grid, inside `detail(c, x,
 y, g => ...)` from `detail.js`, with `px()` from `art2x.js`. A whole scene
@@ -141,6 +160,8 @@ any. It checks:
   and while blocked than while idle. Fog (unknown) and dust (stalled) are
   drawn over every theme's houses.
 - **Labels:** every place on the map has a name.
+- **Sounds:** every cue has notes, each with a wave, a start, a length, a
+  pitch and a gain of at most 0.2.
 - **`season`:** if set, it is `{ from: 'MM-DD', to: 'MM-DD' }`.
 
 It needs Node 22 or later, like the rest of `tools/village-tests/`.

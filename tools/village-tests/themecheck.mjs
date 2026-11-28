@@ -33,6 +33,7 @@ await loadPage(); // every module main.js loads, the built-in themes first
 const { THEMES } = await import(new URL('themes/registry.js', VILLAGE));
 const { state } = await import(new URL('state.js', VILLAGE));
 const { DETAIL, prepare } = await import(new URL('detail.js', VILLAGE));
+const { CUES } = await import(new URL('soundcues.js', VILLAGE));
 const { paintAll } = await import('./paintscene.mjs');
 export const BUILT_IN = new Set(Object.keys(THEMES));
 
@@ -128,6 +129,14 @@ export function checkTheme(id) {
   // A label for every place on the map.
   for (const k of Object.keys(root.labels)) {
     if (typeof T.labels?.[k] !== 'string' || !T.labels[k]) bad.push(`labels.${k} is missing: every place needs its name`);
+  }
+  // A quiet sound for every cue (sounds.js), its own or its parent's.
+  const WAVES = ['sine', 'square', 'sawtooth', 'triangle', 'noise'];
+  if (T.sounds && typeof T.sounds === 'object') for (const cue of CUES) {
+    const notes = T.sounds[cue];
+    if (!Array.isArray(notes) || !notes.length) { bad.push(`sounds.${cue} is missing: give every cue some notes (soundcues.js's tone()), or spread the parent's ({ ...parent.sounds, ... })`); continue; }
+    if (!notes.every(x => x && WAVES.includes(x.wave) && x.at >= 0 && x.dur > 0 && x.freq > 0 && x.gain > 0 && x.gain <= 0.2))
+      bad.push(`sounds.${cue}: every note needs at >= 0, dur > 0, freq > 0, a wave (${WAVES.join(', ')}) and a gain above 0 and at most 0.2 (quiet)`);
   }
   if (bad.some(b => b.startsWith('slot'))) return bad; // drawing with a missing slot only repeats it
   const was = state.T;

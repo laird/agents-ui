@@ -1,6 +1,7 @@
 /* ---------- Sound cues: the decisions ----------
  * Which quiet cue the screensaver plays, if any (#489), with no DOM, so node
- * can test it (tools/village-tests/soundcues.test.mjs). sounds.js plays them.
+ * can test it (tools/village-tests/soundcues.test.mjs). sounds.js plays them,
+ * in the voice of the theme's `sounds` slot (#614).
  *
  * Cues mark transitions only, seen between two polls, never a state that
  * lasts: a bell when more starts waiting on you, thunder when the build
@@ -55,43 +56,11 @@ export function pickCue(cues, played, now, { gap = 120000, quiet = 15000 } = {})
   return cues.find(c => !played.has(c) || now - played.get(c) >= gap) || null;
 }
 
-/* Each theme's set, as notes: start `at` and `dur` in seconds, `freq` in Hz
- * (gliding to `to`), a `wave` (or `noise`, low-passed at `freq`) and a peak
- * `gain`. All soft: nothing above 0.2. */
-const tone = (at, dur, freq, wave = 'sine', gain = 0.12, to) => ({ at, dur, freq, wave, gain, ...(to ? { to } : {}) });
-const hiss = (at, dur, freq, gain) => ({ at, dur, freq, wave: 'noise', gain });
-/* Sleigh bells: two shakes of small, bright jingles, each a pair of high
- * partials, ringing a little longer at the end of each shake. */
-const jingles = () => [0, 0.55].flatMap(t => [0, 0.07, 0.13, 0.2, 0.26, 0.31].flatMap((at, i) => {
-  const f = [2637, 3136, 2794, 3520, 2960, 3322][i], dur = i === 5 ? 0.5 : 0.16;
-  return [tone(t + at, dur, f, 'triangle', 0.06), tone(t + at, dur * 0.7, f * 2.76, 'sine', 0.02)];
-}));
-const chirps = (base, wave) => [0, 0.18, 0.5, 0.66, 1.1].map((at, i) => tone(at, 0.12, base + i * 120, wave, 0.06, base + 700 + i * 90));
-
-export const CUE_SOUNDS = {
-  medieval: {
-    bell: [tone(0, 2.4, 523, 'sine', 0.14), tone(0, 1.6, 1046, 'sine', 0.05), tone(0, 1.1, 1318, 'sine', 0.03)],
-    thunder: [hiss(0, 2.8, 180, 0.18), hiss(0.4, 2.2, 90, 0.16)],
-    birdsong: chirps(2200, 'sine'),
-    horn: [tone(0, 1.8, 98, 'sawtooth', 0.07), tone(0, 1.8, 147, 'sawtooth', 0.04)],
-  },
-  modern: {
-    bell: [tone(0, 0.6, 880, 'sine', 0.12), tone(0.22, 0.9, 660, 'sine', 0.12)],
-    thunder: [hiss(0, 2.2, 220, 0.16), tone(0, 1.2, 70, 'sine', 0.1)],
-    birdsong: chirps(2600, 'triangle'),
-    horn: [tone(0, 1.4, 110, 'square', 0.04), tone(0, 1.4, 165, 'triangle', 0.08)],
-  },
-  future: {
-    bell: [tone(0, 0.35, 1200, 'triangle', 0.08, 1500), tone(0.3, 0.6, 1800, 'sine', 0.08)],
-    thunder: [tone(0, 1.8, 120, 'sawtooth', 0.08, 40), hiss(0, 1.6, 300, 0.1)],
-    birdsong: chirps(1800, 'square').map(x => ({ ...x, gain: 0.03 })),
-    horn: [tone(0, 1.5, 220, 'sawtooth', 0.05, 330), tone(0.1, 1.4, 110, 'sine', 0.08)],
-  },
-};
-/* The North Pole is the Medieval village under snow, so it keeps its bell,
- * thunder and birdsong; a release, Santa's sleigh taking off, rings sleigh
- * bells instead of a ship's horn (#601). */
-CUE_SOUNDS.northpole = { ...CUE_SOUNDS.medieval, horn: jingles() };
-
-/* The theme's set; another theme falls back to the medieval one. */
-export const cueSounds = theme => CUE_SOUNDS[theme] || CUE_SOUNDS.medieval;
+/* The notes a theme's `sounds` slot is made of (themes/<id>/sounds.js):
+ * start `at` and `dur` in seconds, `freq` in Hz (gliding to `to`), a
+ * `wave` (or `noise`, low-passed at `freq`) and a peak `gain`. All soft:
+ * nothing above 0.2. */
+export const tone = (at, dur, freq, wave = 'sine', gain = 0.12, to) => ({ at, dur, freq, wave, gain, ...(to ? { to } : {}) });
+export const hiss = (at, dur, freq, gain) => ({ at, dur, freq, wave: 'noise', gain });
+/* Birdsong: five rising chirps from `base` Hz. */
+export const chirps = (base, wave) => [0, 0.18, 0.5, 0.66, 1.1].map((at, i) => tone(at, 0.12, base + i * 120, wave, 0.06, base + 700 + i * 90));

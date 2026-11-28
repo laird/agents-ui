@@ -12,6 +12,7 @@ import { NPB, npBoard, npDock, npHall } from './buildings.js';
 import { npGatehouse, npHarbour, npRework } from './station.js';
 import { NORTHPOLE_ECONOMY } from './economy.js';
 import { NORTHPOLE_ENV } from './pipeline.js';
+import { NORTHPOLE_SOUNDS } from './sounds.js';
 /* ---------- North Pole ----------
  * The village at the mythical North Pole: snow for ground, packed-snow
  * roads, frozen rivers, an Arctic sea, snowy pines with fairy lights. It
@@ -57,6 +58,8 @@ export const NORTHPOLE = {
   towers: [[25, -60, 13, 42]],
   // Elves for the workers and sub-agents, Santa for the manager (people.js, #600).
   people: NORTHPOLE_PEOPLE,
+  // Medieval's cues, but sleigh bells for a release (sounds.js, #601, #614).
+  sounds: NORTHPOLE_SOUNDS,
 };
 
 registerTheme(NORTHPOLE);
