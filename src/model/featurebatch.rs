@@ -24,9 +24,10 @@ pub struct Parent {
     /// It has sub-issues; one without is linked by its children's
     /// `Sub-task of #N` lines, and only that needs a search.
     pub subs: bool,
-    /// Its `updatedAt` and how many sub-issues are done: a closed parent is
-    /// read again only when this changes (a child closing need not touch the
-    /// parent's `updatedAt`).
+    /// Its `updatedAt` and how many sub-issues it has and has done: a closed
+    /// parent is read again only when this changes (a child added or closed
+    /// need not touch the parent's `updatedAt`). A child's retitling, or a
+    /// body-linked parent's children changing, waits for the TTL.
     pub updated: String,
 }
 
@@ -75,8 +76,8 @@ fn parents_in(v: &serde_json::Value, pointer: &str) -> Vec<Parent> {
                 .pointer("/labels/nodes")
                 .and_then(|l| l.as_array())
                 .is_some_and(|l| l.iter().any(|l| l["name"] == "decomposed"));
-            let done = n.pointer("/subIssuesSummary/completed").and_then(|t| t.as_u64()).unwrap_or(0);
-            let updated = format!("{}/{done}", n["updatedAt"].as_str().unwrap_or_default());
+            let count = |k: &str| n.pointer(&format!("/subIssuesSummary/{k}")).and_then(|t| t.as_u64()).unwrap_or(0);
+            let updated = format!("{}/{}/{}", n["updatedAt"].as_str().unwrap_or_default(), count("total"), count("completed"));
             (subs || decomposed).then_some(Parent { number, subs, updated })
         })
         .collect();
@@ -128,6 +129,10 @@ pub fn batch_links_from_json(bytes: &[u8], parents: &[Parent]) -> Option<Vec<(u3
             .iter()
             .filter_map(|p| {
                 let issue = repo.get(format!("p{}", p.number)).filter(|i| !i.is_null())?.clone();
+                // Its sub-issues refused on their own counts as unanswered too.
+                if p.subs && issue.get("subIssues").is_none_or(|s| s.is_null()) {
+                    return None;
+                }
                 let search = match p.subs {
                     true => empty.clone(),
                     false => v.pointer(&format!("/data/s{}", p.number)).filter(|s| !s.is_null())?.clone(),
@@ -164,8 +169,8 @@ mod tests {
                 {"number":9,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"bug"}]}}]},
             "closed":{"nodes":[{"number":401,"updatedAt":"y","subIssuesSummary":{"total":3,"completed":2}}]}}}}"#;
         let fp = FeatureParents::from_json(json).unwrap();
-        assert_eq!(fp.open, vec![Parent { number: 12, subs: false, updated: "x/0".into() }, Parent { number: 346, subs: true, updated: "2026-11-28T19:00:00Z/0".into() }]);
-        assert_eq!(fp.closed, vec![Parent { number: 401, subs: true, updated: "y/2".into() }], "a child closing changes it");
+        assert_eq!(fp.open, vec![Parent { number: 12, subs: false, updated: "x/0/0".into() }, Parent { number: 346, subs: true, updated: "2026-11-28T19:00:00Z/6/0".into() }]);
+        assert_eq!(fp.closed, vec![Parent { number: 401, subs: true, updated: "y/3/2".into() }], "a child added or closing changes it");
         assert_eq!(fp.rate, Some(RateLimit { remaining: 812, reset_at: Some("2026-11-28T21:00:00Z".parse().unwrap()) }));
         assert_eq!(FeatureParents::from_json(br#"{"errors":[{"message":"API rate limit exceeded"}]}"#), None);
         assert_eq!(FeatureParents::from_json(b"oops"), None);
@@ -214,10 +219,13 @@ mod tests {
         // Partly answered: #7 couldn't be resolved and #12's search was refused.
         let partial = br#"{"data":{"repository":{"p346":{"number":346,"title":"E","url":"u","body":"",
             "subIssues":{"nodes":[{"number":348,"title":"a","url":"u","state":"OPEN"}]}},
-            "p12":{"number":12,"title":"Old","url":"u","body":"","subIssues":{"nodes":[]}},"p7":null},"s12":null},
+            "p12":{"number":12,"title":"Old","url":"u","body":"","subIssues":{"nodes":[]}},"p7":null,
+            "p9":{"number":9,"title":"t","url":"u","body":"","subIssues":null}},"s12":null},
           "errors":[{"type":"NOT_FOUND"},{"type":"RATE_LIMIT"}]}"#;
-        let got = batch_links_from_json(partial, &parents).unwrap();
-        assert_eq!(got.iter().map(|(n, l)| (*n, l.is_some())).collect::<Vec<_>>(), vec![(346, true)], "only what was answered");
+        let mut asked = parents.clone();
+        asked.push(parent(9, true));
+        let got = batch_links_from_json(partial, &asked).unwrap();
+        assert_eq!(got.iter().map(|(n, l)| (*n, l.is_some())).collect::<Vec<_>>(), vec![(346, true)], "only what was answered; #9's sub-issues were refused");
     }
 
     #[test]

@@ -472,7 +472,8 @@ pub async fn fetch_feature_parents(transport: &ServerTransport, repo_path: &Path
 }
 
 /// One batch of parents' feature links (`featurebatch.rs`): one round trip.
-/// `None` when `gh` fails.
+/// The parents GitHub answered, even when `gh` exits non-zero for an error in
+/// another's part; `None` when nothing could be read.
 pub async fn fetch_feature_batch(transport: &ServerTransport, repo_path: &Path, parents: Vec<Parent>) -> Option<Vec<(u32, Option<FeatureLink>)>> {
     let output = gh_repo_read(transport, repo_path, &batch_args(&parents))
         .await
@@ -495,11 +496,17 @@ pub const CLOSED_TTL: Duration = Duration::from_secs(3600);
 /// and GitHub's search budget is far smaller than the rest: its link is
 /// reused at least this long.
 pub const SEARCH_TTL: Duration = Duration::from_secs(600);
+/// A parent GitHub didn't answer is asked for again after this long (after
+/// [`SEARCH_TTL`] when it needs a search), not on every refresh.
+pub const RETRY: Duration = Duration::from_secs(120);
 
 struct Cached {
     at: std::time::Instant,
     updated: String,
     link: Option<FeatureLink>,
+    /// The last ask went unanswered: due again after [`RETRY`], whatever
+    /// changed. `link` is what was read before, if anything.
+    retry: bool,
 }
 
 /// Feature links, read a batch at a time and reused (#611): an open parent's
@@ -560,6 +567,7 @@ impl FeatureLinks {
         let due = |p: &Parent, ttl: Duration, closed: bool| {
             self.cache.lock().ok().is_none_or(|c| match c.get(&(repo.to_path_buf(), p.number)) {
                 None => true,
+                Some(e) if e.retry => e.at.elapsed() >= if p.subs { RETRY } else { SEARCH_TTL },
                 Some(e) => e.at.elapsed() >= ttl || (closed && e.updated != p.updated),
             })
         };
@@ -578,32 +586,40 @@ impl FeatureLinks {
                 let key = (repo.to_path_buf(), p.number);
                 match got.as_ref().and_then(|links| links.iter().find(|(n, _)| *n == p.number)) {
                     Some((_, link)) => {
-                        c.insert(key, Cached { at: std::time::Instant::now(), updated: p.updated.clone(), link: link.clone() });
+                        c.insert(key, Cached { at: std::time::Instant::now(), updated: p.updated.clone(), link: link.clone(), retry: false });
                     }
                     // Not answered (the batch failed, or this parent's part
-                    // of it): what was read before stands for a TTL more,
-                    // rather than being asked for on every refresh; a parent
-                    // never read is asked for again next refresh.
+                    // of it): what was read before stands, and it is asked
+                    // for again after RETRY, not on every refresh. A failed
+                    // read never hides a link already shown.
                     None => {
-                        if let Some(e) = c.get_mut(&key) {
-                            e.at = std::time::Instant::now();
-                        }
+                        let link = c.get(&key).and_then(|e| e.link.clone());
+                        let updated = c.get(&key).map(|e| e.updated.clone()).unwrap_or_default();
+                        c.insert(key, Cached { at: std::time::Instant::now(), updated, link, retry: true });
                     }
                 }
             }
+        }
+        // Parents no longer listed are let go.
+        if let Ok(mut c) = self.cache.lock() {
+            let listed_now = |n: u32| listed.open.iter().chain(&listed.closed).any(|p| p.number == n);
+            c.retain(|(r, n), _| r != repo || listed_now(*n));
         }
         self.remember(repo, listed);
         self.shown(repo)
     }
 
     fn remember(&self, repo: &Path, listed: FeatureParents) {
-        // Parents no longer listed are let go.
-        if let Ok(mut c) = self.cache.lock() {
-            let listed_now = |n: u32| listed.open.iter().chain(&listed.closed).any(|p| p.number == n);
-            c.retain(|(r, n), _| r != repo || listed_now(*n));
-        }
         if let Ok(mut l) = self.last.lock() {
             l.insert(repo.to_path_buf(), listed);
+        }
+    }
+
+    /// Make `parent`'s entry `by` older (tests).
+    #[cfg(test)]
+    pub(crate) fn age(&self, repo: &Path, parent: u32, by: Duration) {
+        if let Some(e) = self.cache.lock().unwrap().get_mut(&(repo.to_path_buf(), parent)) {
+            e.at -= by;
         }
     }
 
@@ -895,13 +911,17 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn a_parent_never_read_is_asked_for_again_after_a_failure_and_a_gone_one_let_go() {
+        async fn an_unanswered_parent_waits_retry_not_its_ttl_and_a_gone_one_is_let_go() {
             let links = FeatureLinks::new(Duration::from_secs(45));
             let listed = listing(vec![], vec![parent(401, true, "x")], 4000);
             let (got, calls, _) = refresh(&links, &listed, true).await;
             assert_eq!((calls, got.len()), (1, 0));
+            let (_, calls, _) = refresh(&links, &listed, false).await;
+            assert_eq!(calls, 0, "not asked again on the next refresh");
+            // RETRY later (aged by hand) it is asked again, not CLOSED_TTL later.
+            links.age(Path::new("/src/shop"), 401, crate::github::RETRY);
             let (got, calls, _) = refresh(&links, &listed, false).await;
-            assert_eq!((calls, got.len()), (1, 1), "not hidden for CLOSED_TTL: asked again");
+            assert_eq!((calls, got.len()), (1, 1));
             let (_, calls, _) = refresh(&links, &listing(vec![], vec![], 4000), false).await;
             let (_, again, _) = refresh(&links, &listed, false).await;
             assert_eq!((calls, again), (0, 1), "dropped from the listing, it was let go");
