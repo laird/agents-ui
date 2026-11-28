@@ -128,7 +128,7 @@ fn village_html_shows_each_crates_priority_epic_state_and_number() {
     assert_eq!(body.matches("if (PRIOCOL[pr]) prioRun(d, ").count(), 4, "medieval, modern, future and the North Pole");
     // Not by colour alone (#443): each level is its own pattern, and each note its own glyph.
     assert!(body.contains("P1: k => k < end || k >= len - end,"));
-    assert_eq!(body.matches("notes.slice(0, 8).forEach((n, i) => note(c, x + 2 + (i % 4) * 4, y + 2 + Math.floor(i / 4) * 4, n.label, ").count(), 3, "every theme's board");
+    assert_eq!(body.matches("notes.slice(0, 8).forEach((n, i) => note(c, x + 2 + (i % 4) * 4, y + 2 + Math.floor(i / 4) * 4, n.label, ").count(), 4, "every theme's board: medieval, modern, future and the North Pole");
     assert!(!body.contains("3, 3, NOTECOL[n.label]"), "a note drawn by colour alone");
     assert!(body.contains("note(c, 2, 2, k, P.white); }, `${GLYPH_WORDS[k] || ''} ${k.replace(/-/g, ' ')}`.trim(), 7]"), "the Key shows each glyph");
     // The docks stand in dock order; a crate carries its epic's flag colour and glints when ready.

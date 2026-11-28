@@ -1,16 +1,25 @@
-/* The North Pole theme (#596, part 1: #597). */
+/* The North Pole theme (#596; part 1, the scenery and weather: #597;
+ * part 2, the buildings: #598; part 3, the port and presents: #599). */
 import { registerTheme } from '../registry.js';
 import { NPC } from './colours.js';
 import { npBorder, npChannel, npDecor, npGround, npRoad, npTree, npYard } from './scenery.js';
 import { NORTHPOLE_WEATHER } from './world.js';
 import { SLEIGH_HOLD, SLEIGH_HULL, npBarn, npCrate, npPostSled, npSleigh } from './port.js';
+import { NPB, npBoard, npDock, npHall } from './buildings.js';
+import { npGatehouse, npHarbour, npRework } from './station.js';
+import { NORTHPOLE_ECONOMY } from './economy.js';
 /* ---------- North Pole ----------
  * The village at the mythical North Pole: snow for ground, packed-snow
  * roads, frozen rivers, an Arctic sea, snowy pines with fairy lights. It
  * extends the Medieval theme (registry.js): every slot it doesn't draw yet
- * (the buildings, #598; the elves, #600)
- * is the village's. It keeps the shared status language. */
+ * (the elves, #600) is the village's.
+ * Its buildings (buildings.js, station.js, economy.js, sign.js): elf
+ * workshops, Santa's Workshop, Santa's List, the Mailroom, the Wrapping
+ * Station, the Great Tree on an ice quay, the reindeer paddock and Mrs.
+ * Claus's kitchen. It keeps the shared status language. */
 export const NORTHPOLE = {
+  // The almanac, the counting house and the coins (economy.js).
+  ...NORTHPOLE_ECONOMY,
   id: 'northpole', order: 40,
   name: 'North Pole',
   extends: 'medieval',
@@ -31,6 +40,11 @@ export const NORTHPOLE = {
   hold: SLEIGH_HOLD, holdBadge: [21, -12], hull: SLEIGH_HULL, flies: true,
   // What it throws up taking off (ship.js's puffs): powder snow.
   steam: [NPC.snowL, NPC.iceL],
+  B: NPB, hall: npHall, board: npBoard, dock: npDock, gatehouse: npGatehouse, destination: npHarbour,
+  // A present the Wrapping Station handed back: its paper torn (station.js).
+  rework: npRework,
+  // The Great Tree, where the lighthouse stands: labels keep off it.
+  towers: [[25, -60, 13, 42]],
 };
 
 registerTheme(NORTHPOLE);
