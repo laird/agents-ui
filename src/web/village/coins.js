@@ -13,8 +13,8 @@ import { state } from './state.js';
 import { P, R } from './palette.js';
 import { detail } from './detail.js';
 import { registerKey, registerLayer, tap } from './registry.js';
-import { MODERN, M } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN, M } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 
 /* The tallest stack, and the use that earns the first coin. */
 export const COIN_MAX = 8, COIN_FIRST = 1e6;

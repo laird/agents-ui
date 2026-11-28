@@ -1,13 +1,13 @@
 /* The Future theme. */
-import { state, now } from '../state.js';
-import { F, KINDCOL, P, PRIOCOL, R, SHADE, blink, hash, shadow } from '../palette.js';
-import { prioRun } from '../cvdmarks.js';
-import { detail } from '../detail.js';
-import { dither, lobes, planks, px } from '../art2x.js';
-import { CRATE_W, CRATE_H, seal, stencil } from '../crates.js';
-import { registerTheme } from './registry.js';
-import { FB, futureBoard, futureDock, futureHall, futureScaffold } from './futurebuildings.js';
-import { futureCargo, futureGate, futurePort, futureShuttle } from './futureport.js';
+import { state, now } from '../../state.js';
+import { F, KINDCOL, P, PRIOCOL, R, SHADE, blink, hash, shadow } from '../../palette.js';
+import { prioRun } from '../../cvdmarks.js';
+import { detail } from '../../detail.js';
+import { dither, lobes, planks, px } from '../../art2x.js';
+import { CRATE_W, CRATE_H, seal, stencil } from '../../crates.js';
+import { registerTheme } from '../registry.js';
+import { FB, futureBoard, futureDock, futureHall, futureScaffold } from './buildings.js';
+import { futureCargo, futureGate, futurePort, futureShuttle } from './port.js';
 /* ---------- Future ----------
  * A space station worked by little robots: deck plates for ground, light-
  * strip walkways for roads, a plasma canal, habitat pods with portholes. It
@@ -42,6 +42,7 @@ function mushroom(g, x, y, w, stem, cols) {
   if (w >= 8) { px(g, x + w - 3, y + 2, 1, 1, cols.light); px(g, x + (w >> 1), y + 1, 1, 1, cols.light); }
 }
 export const FUTURE = {
+  id: 'future', order: 30,
   name: 'Future',
   pair: 'modern',
   // The keyboard's focus ring (keynav.js): neon cyan.
@@ -180,7 +181,7 @@ export const FUTURE = {
   },
   B: FB,
   hall: futureHall, board: futureBoard, dock: futureDock, scaffold: futureScaffold,
-  /* The airlock, spaceport and shuttle at 2× (futureport.js, #472). */
+  /* The airlock, spaceport and shuttle at 2× (port.js, #472). */
   gate: futureGate, destination: futurePort,
   vessel(c, x, cy, t, ox, oy) { futureShuttle(c, x, cy, t, ox, oy); },
   hold: [[33, -14], [38, -14], [33, -19], [38, -19], [33, -24], [38, -24]], holdBadge: [31, -32], hull: [14, -58, 30, 50], flies: true,
@@ -213,7 +214,7 @@ export const FUTURE = {
       });
     });
   },
-  /* The cargo shuttle that brings new issues down the conduit (futureport.js). */
+  /* The cargo shuttle that brings new issues down the conduit (port.js). */
   supply(c, x, t, load) {
     const y = !state.reduce && blink(t, 500) ? 1 : 0;
     futureCargo(c, x, t, y);
@@ -281,4 +282,4 @@ export const FUTURE = {
   steam: [F.cyanL, F.hullD], sign: [P.o, F.navy, F.cyan]
 };
 
-registerTheme('future', FUTURE);
+registerTheme(FUTURE);

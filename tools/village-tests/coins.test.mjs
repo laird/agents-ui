@@ -11,9 +11,9 @@ const V = '../../src/web/village/';
 const { DETAIL, prepare } = await import(V + 'detail.js');
 const { COIN_MAX, COIN_ROWS, coinCount, coins, tokenCount, tokenWords } = await import(V + 'coins.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 /* A canvas of detail pixels: fillRect lands on a grid through the transform
  * (scale and translate only, as the village uses), recording every rect too. */

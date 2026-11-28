@@ -3,7 +3,7 @@
  * and the supply boat, each drawn in detail pixels (detail.js) on the scene
  * pixels its 1× art covered, so layout, taps and labels don't move
  * (tools/village-tests/art2x.test.mjs holds the footprints). The theme
- * slots: gate, destination, vessel and supply (themes/medieval.js). */
+ * slots: gate, destination, vessel and supply (themes/medieval/index.js). */
 import { state } from './state.js';
 import { P, ROPE, SHADE, SHINE, blink } from './palette.js';
 import { crate } from './crates.js';

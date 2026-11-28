@@ -1,13 +1,13 @@
 /* ---------- The Future theme's airlock, spaceport, shuttle and cargo shuttle at 2× (#472) ----------
  * Each draws in detail pixels (detail.js) on the scene pixels its 1× art
  * covered (tools/village-tests/future2x.test.mjs holds the footprints).
- * themes/future.js puts them in its gate, destination, vessel and supply. */
-import { state, now } from '../state.js';
-import { F, P, blink } from '../palette.js';
-import { detail } from '../detail.js';
-import { pixmap, planks, px } from '../art2x.js';
-import { rounded } from '../glyphs2x.js';
-import { wfFireworks } from '../fireworks.js';
+ * themes/future/index.js puts them in its gate, destination, vessel and supply. */
+import { state, now } from '../../state.js';
+import { F, P, blink } from '../../palette.js';
+import { detail } from '../../detail.js';
+import { pixmap, planks, px } from '../../art2x.js';
+import { rounded } from '../../glyphs2x.js';
+import { wfFireworks } from '../../fireworks.js';
 
 const POD = { outline: P.o, fill: F.hull, light: F.hullL, dark: F.hullD };
 const FIELD = 'rgba(240,72,192,.35)', FIELD_L = 'rgba(240,72,192,.6)';
@@ -105,7 +105,7 @@ export function futureShuttle(c, x, cy, t, ox, oy) {
 }
 
 /* The cargo shuttle that brings new issues down the conduit, hovering. Its
- * crates ride on top (themes/future.js draws them); `y` is its bob. */
+ * crates ride on top (themes/future/index.js draws them); `y` is its bob. */
 export function futureCargo(c, x, t, y) {
   const Y = 2 * y;
   detail(c, Math.round(x), 0, g => {

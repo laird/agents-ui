@@ -14,9 +14,9 @@ const { state } = await import(V + 'state.js');
 const { P } = await import(V + 'palette.js');
 const { barrel, barrelFill, contextColour, BARREL_W, BARREL_H, BARREL_ROWS } = await import(V + 'barrels.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 /* A canvas of detail pixels: fillRect lands on a grid through the transform
  * (scale and translate only, as the village uses), recording every rect too. */

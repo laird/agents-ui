@@ -1,13 +1,13 @@
 /* The Medieval village theme. */
-import { P, SHADE, SHINE, hash } from '../palette.js';
-import { B, scaffold } from '../sprites/houses.js';
-import { crate } from '../crates.js';
-import { FLOWERS, cobbles, grass, path, tree, water } from '../scenery.js';
-import { boat, harbour, lock, ship } from '../waterfront.js';
-import { board, dock, hall } from './medievalbuildings.js';
-import { detail } from '../detail.js';
-import { bricks, lobes, px } from '../art2x.js';
-import { registerTheme } from './registry.js';
+import { P, SHADE, SHINE, hash } from '../../palette.js';
+import { B, scaffold } from '../../sprites/houses.js';
+import { crate } from '../../crates.js';
+import { FLOWERS, cobbles, grass, path, tree, water } from '../../scenery.js';
+import { boat, harbour, lock, ship } from '../../waterfront.js';
+import { board, dock, hall } from './buildings.js';
+import { detail } from '../../detail.js';
+import { bricks, lobes, px } from '../../art2x.js';
+import { registerTheme } from '../registry.js';
 
 /* ---------- Decoration ----------
  * Free ground is never left bare: bushes, flowerbeds, rocks, hay and
@@ -143,6 +143,7 @@ function gatehouse(c, g, t, busy) {
 }
 
 export const MEDIEVAL = {
+  id: 'medieval', order: 10,
   name: 'Medieval village',
   // In a world the platform is drawn in another theme, so the two read apart.
   pair: 'modern',
@@ -161,4 +162,4 @@ export const MEDIEVAL = {
   people: 'medieval', steam: [P.white, P.stoneL], sign: [P.woodD, P.parch, P.woodD]
 };
 
-registerTheme('medieval', MEDIEVAL);
+registerTheme(MEDIEVAL);

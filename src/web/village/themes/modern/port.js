@@ -1,12 +1,12 @@
 /* ---------- The Modern theme's checkpoint, launch pad, rocket and truck at 2× (#472) ----------
  * Each draws in detail pixels (detail.js) on the scene pixels its 1× art
  * covered (tools/village-tests/modern2x.test.mjs holds the footprints).
- * themes/modern.js puts them in its gate, destination, vessel and supply. */
-import { P, blink } from '../palette.js';
-import { detail } from '../detail.js';
-import { pixmap, px } from '../art2x.js';
-import { MC } from './modernhouses.js';
-import { wfFireworks } from '../fireworks.js';
+ * themes/modern/index.js puts them in its gate, destination, vessel and supply. */
+import { P, blink } from '../../palette.js';
+import { detail } from '../../detail.js';
+import { pixmap, px } from '../../art2x.js';
+import { MC } from './houses.js';
+import { wfFireworks } from '../../fireworks.js';
 
 const RED_L = '#f07060';
 /* A toll booth over the road between stops, the stop's signal on its roof
@@ -105,7 +105,7 @@ export function modernRocket(c, x, cy, t, ox, oy) {
 }
 
 /* The delivery truck that brings new issues along the top road, its crates
- * on the flatbed (themes/modern.js draws them). */
+ * on the flatbed (themes/modern/index.js draws them). */
 export function modernTruck(c, x) {
   detail(c, Math.round(x), 0, g => {
     px(g, 0, 10, 40, 8, P.o); px(g, 1, 11, 38, 3, MC.steel); px(g, 1, 11, 38, 1, MC.concreteL);

@@ -6,9 +6,9 @@ import { state } from './state.js';
 import { F, P, ROPE, blink } from './palette.js';
 import { detail } from './detail.js';
 import { disc, px } from './art2x.js';
-import { M, MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
-import { MLIT, MSHADE } from './themes/modernhouses.js';
+import { M, MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
+import { MLIT, MSHADE } from './themes/modern/houses.js';
 
 const RIPPLE = 'rgba(248,250,255,.62)';
 

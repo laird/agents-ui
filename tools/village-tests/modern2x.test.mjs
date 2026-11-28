@@ -1,13 +1,13 @@
-// The modern theme's scenery at 2× (themes/modern.js, #452): each sprite keeps
+// The modern theme's scenery at 2× (themes/modern/index.js, #452): each sprite keeps
 // its 1× footprint and gains detail finer than a scene pixel.
 //   node --test tools/village-tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { matchMedia: () => ({ matches: false }) };
-const { MODERN } = await import('../../src/web/village/themes/modern.js');
+const { MODERN } = await import('../../src/web/village/themes/modern/index.js');
 const { state } = await import('../../src/web/village/state.js');
-await import('../../src/web/village/themes/medieval.js');
+await import('../../src/web/village/themes/medieval/index.js');
 
 /* A canvas that follows translate/scale and records each rect in scene pixels. */
 function recorder() {

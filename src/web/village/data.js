@@ -4,7 +4,8 @@
  * URL names, in the theme picked. */
 import { buildWords } from './buildweather.js';
 import { state } from './state.js';
-import { THEMES } from './themes/registry.js';
+import { THEMES, themeList } from './themes/registry.js';
+import { chooseTheme, dayOf } from './themes/season.js';
 import { placeOverlays } from './registry.js';
 import { cv, layout, shownScenes, sizeCanvas } from './layout.js';
 import { esc, fit, toast } from './panels.js';
@@ -168,22 +169,26 @@ async function poll() {
   setTimeout(poll, 3000);
 }
 
-/* Start the page: the theme from the URL (else the one remembered), the
+/* Start the page: the theme from the URL, else the season's (season.js,
+ * #604) unless the viewer picked one in it, else the one remembered; the
  * Style picker, the feed and the animation loop. */
 export function start() {
-  const themeFromUrl = new URLSearchParams(location.search).get('theme');
-  themeName = THEMES[themeFromUrl] ? themeFromUrl : (() => {
-    try { return THEMES[localStorage.getItem('village-theme')] ? localStorage.getItem('village-theme') : 'medieval'; } catch { return 'medieval'; }
-  })();
+  const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  themeName = chooseTheme({
+    themes: THEMES, url: new URLSearchParams(location.search).get('theme'),
+    picked: stored('village-theme'), pickedOn: stored('village-theme-day'), today: new Date(),
+  });
   state.T = THEMES[themeName];
 
   const themePick = document.getElementById('theme');
-  // One option per registered theme, in the order they registered.
-  for (const [key, th] of Object.entries(THEMES)) themePick.add(new Option(th.name, key));
+  // One option per registered theme, in picker order (`order`).
+  for (const th of themeList(THEMES)) themePick.add(new Option(th.name, th.id));
   themePick.value = themeName;
   themePick.addEventListener('change', () => {
     themeName = themePick.value; state.T = THEMES[themeName];
-    try { localStorage.setItem('village-theme', themeName); } catch {}
+    // Remembered with the day it was picked, so a seasonal theme knows the
+    // pick was made in its window and stays out of the way (season.js).
+    try { localStorage.setItem('village-theme', themeName); localStorage.setItem('village-theme-day', dayOf(new Date())); } catch {}
     const view = state.view;
     if (!legend.hidden) renderLegend();
     if (view) select(viewName(view));

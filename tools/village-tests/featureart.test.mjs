@@ -13,7 +13,7 @@ globalThis.performance.now = () => 0;
 const V = '../../src/web/village/';
 const { state } = await import(V + 'state.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js'); await import(V + 'themes/modern.js'); await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js'); await import(V + 'themes/modern/index.js'); await import(V + 'themes/future/index.js');
 const { blink } = await import(V + 'palette.js');
 const { drawBanner } = await import(V + 'bannerart.js');
 const { bargeArt, fogArt, fogAlpha, fogWash, FOG_EDGE } = await import(V + 'featureart.js');

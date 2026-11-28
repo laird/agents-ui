@@ -125,7 +125,10 @@ modules register (`registry.js`). To add something to the village:
      `{ avoid: rect }` items for sprites labels must keep clear of.
    - There is no row of counters under the map (#405): a count worth
      showing goes in the area's label (`sub`) or its dialog.
-   - A theme registers with `registerTheme` (`themes/registry.js`).
+   - A theme is a folder, `themes/<id>/`, whose `index.js` calls
+     `registerTheme({ id, name, order, extends, season, ... })`
+     (`themes/registry.js`). `build.rs` lists every folder in `themes.js`, in
+     `order` (#604), so adding one edits no shared file.
 3. **Nothing to import by hand**: `build.rs` writes `modules.js`, which
    imports every module (sorted by path) after `main.js` has loaded the
    themes and `layout.js` (#520). Import what the module itself uses; where

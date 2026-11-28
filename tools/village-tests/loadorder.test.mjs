@@ -60,11 +60,11 @@ test('the themes register in the Style picker order', () => {
 
 test('main.js loads the themes and layout.js, then every module', () => {
   const page = pageModules();
-  assert.deepEqual(page.slice(0, 4), ['themes/medieval.js', 'themes/modern.js', 'themes/future.js', 'layout.js']);
+  assert.deepEqual(page.slice(0, 4), ['themes/medieval/index.js', 'themes/modern/index.js', 'themes/future/index.js', 'layout.js']);
   const main = fs.readFileSync(new URL('main.js', VILLAGE), 'utf8');
   assert.match(main, /^import '\.\/modules\.js';$/m);
   // Every script but main.js, so a new module needs no edit to load.
   assert.deepEqual(generatedModules(), villageScripts().filter(f => f !== 'main.js'));
-  assert.ok(generatedModules().includes('themes/medieval.js') && generatedModules().includes('sprites/houses.js'));
+  assert.ok(generatedModules().includes('themes/medieval/index.js') && generatedModules().includes('sprites/houses.js'));
   for (const f of villageScripts().filter(f => f !== 'main.js')) assert.ok(page.includes(f), `${f} is never loaded`);
 });

@@ -26,6 +26,14 @@ def module_list():
                      if not any(part.startswith(".") for part in p.relative_to(VILLAGE).parts))
     return "".join(f"import './{f}';\n" for f in scripts if f != "main.js")
 
+def theme_list():
+    """themes.js as build.rs writes it (#604): each themes/<id>/index.js, by its `order`."""
+    themes = []
+    for index in VILLAGE.glob("themes/*/index.js"):
+        tid, src = index.parent.name, index.read_text()
+        themes.append((int(re.search(r"order:\s*(-?\d+)", src[src.index(f"id: '{tid}'"):]).group(1)), tid))
+    return "".join(f"import './themes/{tid}/index.js';\n" for _, tid in sorted(themes))
+
 
 class ReplayBuildTest(unittest.TestCase):
     @classmethod
@@ -59,14 +67,14 @@ class ReplayBuildTest(unittest.TestCase):
     def test_every_module_once_after_what_it_imports(self):
         bundle = next(body for attrs, body in self.scripts if 'type="module"' in attrs)
         order = re.findall(r"(?m)^// ---- (\S+)$", bundle)
-        # modules.js is generated (build.rs, #520): it imports every module.
-        files = sorted([p.relative_to(VILLAGE).as_posix() for p in VILLAGE.rglob("*.js")] + ["modules.js"])
+        # modules.js and themes.js are generated (build.rs, #520, #604): one imports every module, one every theme.
+        files = sorted([p.relative_to(VILLAGE).as_posix() for p in VILLAGE.rglob("*.js")] + ["modules.js", "themes.js"])
         self.assertEqual(sorted(order), files, "every module, each once")
         self.assertEqual(order[-1], "main.js")
         at = {rel: i for i, rel in enumerate(order)}
         for rel in order:
             path = VILLAGE / rel
-            src = module_list() if rel == "modules.js" else path.read_text()
+            src = module_list() if rel == "modules.js" else theme_list() if rel == "themes.js" else path.read_text()
             for spec in IMPORT.findall(src):
                 dep = (path.parent / spec).resolve().relative_to(VILLAGE).as_posix()
                 # A cycle runs the module that was reached first before its import, as the browser does.

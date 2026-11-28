@@ -15,9 +15,9 @@ const { person } = await import(V + 'people.js');
 const { R, SHADE } = await import(V + 'palette.js');
 const houses = await import(V + 'sprites/houses.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 /* A 2D context that keeps only what reaches the canvas: each fillRect as
  * device-pixel rectangles, through the current transform (scale and

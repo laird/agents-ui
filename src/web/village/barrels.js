@@ -10,8 +10,8 @@ import { state } from './state.js';
 import { P, R, blink } from './palette.js';
 import { detail } from './detail.js';
 import { registerKey, registerLayer, tap } from './registry.js';
-import { MODERN, M } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN, M } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import { fxContext, fxOn } from './controlfx.js';
 
 export const CTX_WARN = 70, CTX_FULL = 90, CTX_WEDGE = 95;

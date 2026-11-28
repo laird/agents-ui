@@ -16,9 +16,9 @@ const { numberTagSize } = await import(V + 'scenery.js');
 const { slate, hotspotSign } = await import(V + 'scoreboard.js');
 const W = await import(V + 'weatherart.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 function grid(w = 200, h = 120) {
   let m = [1, 0, 0, 1, 0, 0];

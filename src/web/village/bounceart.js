@@ -8,8 +8,8 @@ import { state } from './state.js';
 import { P, R, blink } from './palette.js';
 import { detail } from './detail.js';
 import { CRATE_W, CRATE_H } from './crates.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 
 /* The crate dressed for rework, over the crate at scene (x, y):
  *   future    a red force field round it, pulsing, sparking at its corners;

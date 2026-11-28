@@ -12,8 +12,8 @@ import { P, F } from './palette.js';
 import { detail } from './detail.js';
 import { px } from './art2x.js';
 import { registerHit, registerKey, registerLabels, registerLayer, tap } from './registry.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import { COUNTING_SIZE, countingBars, countingFacts, countingSub, countingUsage } from './countingtally.js';
 
 /* Each theme's materials: walls, their shade, the roof, the trim, the coin

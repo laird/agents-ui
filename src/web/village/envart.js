@@ -15,8 +15,8 @@ import { F, P, SHADE, SHINE, shadow } from './palette.js';
 import { detail } from './detail.js';
 import { bricks, disc, dither, planks, px } from './art2x.js';
 import { bitmap, rounded } from './glyphs2x.js';
-import { MODERN, M } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN, M } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 
 /* The row's colours in the theme shown. */
 export const envLook = (T = state.T) => {

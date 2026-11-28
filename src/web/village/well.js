@@ -12,8 +12,8 @@ import { bitmap } from './glyphs2x.js';
 import { speech } from './scenery.js';
 import { person } from './people.js';
 import { registerKey, registerLabels, registerLayer, tap } from './registry.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import { limited, signWords, villageLimit } from './limits.js';
 
 /* The well's footprint in scene pixels, and where it stands by a lot. */

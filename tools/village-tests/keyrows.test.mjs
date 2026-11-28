@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRIO_ROWS, SECTIONS, placeRows, stateRows } from '../../src/web/village/keyrows.js';
 
-// The themes' own labels (themes/medieval.js, themes/future.js).
+// The themes' own labels (themes/medieval/index.js, themes/future/index.js).
 const MEDIEVAL = { docks: 'Docks', board: 'Notice board', houses: 'Houses', quay: 'Quay', castle: 'Harbour', hall: 'Castle', ship: 'Ship', gate: 'Gatehouse' };
 const FUTURE = { docks: 'Cargo bay', board: 'Holo-board', houses: 'Pods', quay: 'Launch rail', castle: 'Spaceport', hall: 'Command dome', ship: 'Shuttle', gate: 'Scanner arch' };
 

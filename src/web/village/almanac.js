@@ -13,8 +13,8 @@ import { P, blink } from './palette.js';
 import { detail } from './detail.js';
 import { px } from './art2x.js';
 import { registerHit, registerKey, registerLabels, registerLayer, tap } from './registry.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import {
   ALMANAC_BAR_X, ALMANAC_DAYS, ALMANAC_DW, ALMANAC_FOOT, ALMANAC_GUTTER_X, ALMANAC_HEAD, ALMANAC_PIP_X, ALMANAC_ROW, ALMANAC_UNIT,
   almanacDetailH, almanacFacts, almanacRows, almanacToday,

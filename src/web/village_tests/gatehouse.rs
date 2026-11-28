@@ -13,7 +13,7 @@ fn village_draws_the_merge_gate_as_a_gatehouse() {
     assert!(layout.contains("const lockStart = Math.max(roadX + 40, gate ? gate.x0 + gate.w + 10 : 0);"));
     assert!(layout.contains("decor, banners, devW, devH, envs, envCy, gate, slot };"));
     // Every theme has a gatehouse, named in its own words; busy slots are lit.
-    for (file, name) in [("themes/medieval.js", "Gatehouse"), ("themes/modern.js", "QA checkpoint"), ("themes/future.js", "Scanner arch")] {
+    for (file, name) in [("themes/medieval/index.js", "Gatehouse"), ("themes/modern/index.js", "QA checkpoint"), ("themes/future/index.js", "Scanner arch")] {
         let src = village_asset(file).unwrap().1;
         assert!(src.contains("gatehouse(c, g, t, busy) {"), "{file} draws no gatehouse");
         assert!(src.contains(&format!("gate: '{name}' }},")), "{file} does not name its gatehouse");

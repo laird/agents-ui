@@ -1,6 +1,6 @@
 // The Medieval theme's buildings redrawn at 2× (src/web/village/sprites/houses.js,
-// houseparts.js, themes/medievalbuildings.js and the gatehouse in
-// themes/medieval.js, #463), under node:
+// houseparts.js, themes/medieval/buildings.js and the gatehouse in
+// themes/medieval/index.js, #463), under node:
 //   node --test tools/village-tests/
 // Each is painted onto a fake context that follows the detail transform, at
 // many moments of its animation and in every status: it draws its own detail
@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 globalThis.window ??= {}; // state.js reads window.matchMedia, when there is one
 const V = '../../src/web/village/';
 const { state } = await import(V + 'state.js');
-const { MEDIEVAL } = await import(V + 'themes/medieval.js');
+const { MEDIEVAL } = await import(V + 'themes/medieval/index.js');
 const { B } = await import(V + 'sprites/houses.js');
 
 /* The 1× art's scene box for each sprite, [x0, y0, x1, y1] (x1, y1 exclusive). */

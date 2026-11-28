@@ -6,9 +6,13 @@ use super::*;
 fn village_html_future_theme_fills_every_slot() {
     let body = &village_source();
     // Registered, offered in the Style picker, and remembered like the others.
-    let registered = |name: &str, file: &str| village_asset(file).unwrap().1.contains(&format!("registerTheme('{name}', {});", name.to_uppercase()));
-    assert!(registered("medieval", "themes/medieval.js") && registered("modern", "themes/modern.js") && registered("future", "themes/future.js"));
-    assert!(body.contains("for (const [key, th] of Object.entries(THEMES)) themePick.add(new Option(th.name, key));"));
+    // Each theme is a folder whose index.js registers it under its id (#604).
+    let registered = |name: &str| {
+        let src = village_asset(&format!("themes/{name}/index.js")).unwrap().1;
+        src.contains(&format!("registerTheme({});", name.to_uppercase())) && src.contains(&format!("id: '{name}', order: "))
+    };
+    assert!(registered("medieval") && registered("modern") && registered("future"));
+    assert!(body.contains("for (const th of themeList(THEMES)) themePick.add(new Option(th.name, th.id));"));
     assert!(body.contains("name: 'Future',"));
     assert!(body.contains("localStorage.setItem('village-theme', themeName)"));
     let future = js_block(body, "FUTURE");
@@ -50,4 +54,52 @@ fn village_html_future_theme_fills_every_slot() {
     assert!(body.contains("const now = () => (state.reduce ? 0 : performance.now());"));
     assert!(body.contains("kind === 'stand' && !state.reduce && blink("));
     assert!(body.contains("if (!state.reduce && blink(t + (h % 300), 120))"));
+}
+
+/// build.rs itself, so its theme discovery runs on fixtures here (#604).
+#[allow(dead_code)]
+#[path = "../../../build.rs"]
+mod build_script;
+
+#[test]
+fn themes_js_imports_every_theme_folder_in_order() {
+    let list = village_asset("themes.js").unwrap().1;
+    let imports: Vec<&str> = list.lines().filter(|l| l.starts_with("import ")).collect();
+    assert_eq!(imports, ["import './themes/medieval/index.js';", "import './themes/modern/index.js';", "import './themes/future/index.js';"]);
+    let main = village_asset("main.js").unwrap().1;
+    assert!(main.contains("import './themes.js';"));
+    for name in ["medieval", "modern", "future"] {
+        assert!(!main.contains(name), "main.js names the {name} theme");
+    }
+}
+
+#[test]
+fn a_theme_folder_added_to_a_fixture_is_listed_with_no_other_edit() {
+    let mut files: Vec<String> = ["main.js", "layout.js", "themes/registry.js", "themes/season.js", "themes/medieval/index.js", "themes/medieval/buildings.js", "themes/modern/index.js", "themes/future/index.js"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    files.push("themes/northpole/index.js".into());
+    files.sort();
+    let read = |f: &str| match f {
+        "themes/northpole/index.js" => "export const NORTHPOLE = {\n  id: 'northpole', order: 40, extends: 'medieval', season: { from: '12-01', to: '01-06' },\n};\nregisterTheme(NORTHPOLE);\n".to_string(),
+        other => village_asset(other).unwrap().1.to_string(),
+    };
+    let themes = build_script::theme_folders(&files, read);
+    let ids: Vec<&str> = themes.iter().map(|(_, id)| id.as_str()).collect();
+    assert_eq!(ids, ["medieval", "modern", "future", "northpole"]);
+    assert!(build_script::theme_list(&themes).ends_with("import './themes/future/index.js';\nimport './themes/northpole/index.js';\n"));
+}
+
+#[test]
+#[should_panic(expected = "both have order 20")]
+fn two_themes_with_one_order_stop_the_build() {
+    let files = vec!["themes/a/index.js".to_string(), "themes/b/index.js".to_string()];
+    build_script::theme_folders(&files, |f| format!("registerTheme({{ id: '{}', order: 20 }});", &f[7..8]));
+}
+
+#[test]
+#[should_panic(expected = "no `order:`")]
+fn a_theme_with_no_order_stops_the_build() {
+    build_script::theme_folders(&["themes/a/index.js".to_string()], |_| "registerTheme({ id: 'a' });".to_string());
 }

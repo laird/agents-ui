@@ -1,11 +1,11 @@
-// The medieval decoration and hedge at 2× (themes/medieval.js, #462, #473):
+// The medieval decoration and hedge at 2× (themes/medieval/index.js, #462, #473):
 // each keeps its 1× footprint and is drawn wholly in detail pixels.
 //   node --test tools/village-tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { matchMedia: () => ({ matches: false }) };
-const { MEDIEVAL: T } = await import('../../src/web/village/themes/medieval.js');
+const { MEDIEVAL: T } = await import('../../src/web/village/themes/medieval/index.js');
 const { P, SHADE } = await import('../../src/web/village/palette.js');
 
 /* A canvas that follows translate/scale and records each rect in scene pixels. */

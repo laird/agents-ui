@@ -1,13 +1,13 @@
 /* The Modern business district theme. */
-import { KINDCOL, NOTECOL, P, PRIOCOL, R, blink, hash } from '../palette.js';
-import { state } from '../state.js';
-import { note, prioRun } from '../cvdmarks.js';
-import { detail } from '../detail.js';
-import { disc, dither, px } from '../art2x.js';
-import { CRATE_W, CRATE_H, seal, stencil } from '../crates.js';
-import { registerTheme } from './registry.js';
-import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './modernhouses.js';
-import { modernGate, modernPad, modernRocket, modernTruck } from './modernport.js';
+import { KINDCOL, NOTECOL, P, PRIOCOL, R, blink, hash } from '../../palette.js';
+import { state } from '../../state.js';
+import { note, prioRun } from '../../cvdmarks.js';
+import { detail } from '../../detail.js';
+import { disc, dither, px } from '../../art2x.js';
+import { CRATE_W, CRATE_H, seal, stencil } from '../../crates.js';
+import { registerTheme } from '../registry.js';
+import { BLIND, CRANE_D, MB, MC, MLIT, MSHADE, mWin } from './houses.js';
+import { modernGate, modernPad, modernRocket, modernTruck } from './port.js';
 
 /* A manhole cover, 5 detail pixels square: a dark rim, a lit edge on top
  * and a cross-hatch in the iron. */
@@ -16,9 +16,10 @@ function manhole(g, x, y) {
   px(g, x + 1, y + 1, 3, 3, MC.concreteD); px(g, x + 2, y + 1, 1, 3, MC.asphalt); px(g, x + 1, y + 2, 3, 1, MC.asphalt);
   px(g, x + 1, y + 1, 1, 1, MC.concreteL);
 }
-/* The theme's colours, kept with its offices (modernhouses.js). */
+/* The theme's colours, kept with its offices (houses.js). */
 export const M = MC;
 export const MODERN = {
+  id: 'modern', order: 20,
   name: 'Modern business district',
   pair: 'medieval',
   // The keyboard's focus ring (keynav.js): crane yellow.
@@ -217,7 +218,7 @@ export const MODERN = {
       }
     });
   },
-  /* The toll booth, launch pad and rocket at 2× (modernport.js, #472). */
+  /* The toll booth, launch pad and rocket at 2× (port.js, #472). */
   gate: modernGate, destination: modernPad,
   vessel(c, x, cy, t, ox, oy) { modernRocket(c, x, cy, t, ox, oy); },
   hold: [[30, -14], [35, -14], [30, -19], [35, -19], [30, -24], [35, -24]], holdBadge: [29, -32], hull: [12, -52, 28, 46], flies: true,
@@ -249,7 +250,7 @@ export const MODERN = {
       });
     });
   },
-  /* The delivery truck that brings new issues along the top road (modernport.js). */
+  /* The delivery truck that brings new issues along the top road (port.js). */
   supply(c, x, t, load) {
     modernTruck(c, x);
     for (let k = 0; k < Math.min(load, 3); k++) this.crate(c, Math.round(x) + 2 + k * 5, 0, 'workshop', null);
@@ -258,4 +259,4 @@ export const MODERN = {
   steam: [P.white, M.concreteL], sign: [P.o, P.dark, M.led]
 };
 
-registerTheme('modern', MODERN);
+registerTheme(MODERN);

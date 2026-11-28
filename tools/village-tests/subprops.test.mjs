@@ -12,9 +12,9 @@ const { state } = await import(V + 'state.js');
 const { person } = await import(V + 'people.js');
 const { P, subHat, subRole } = await import(V + 'palette.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 /* A fake context that rasterises fillRect through the transform: canvas pixel → colour. */
 function grid(w = 80, h = 80) {

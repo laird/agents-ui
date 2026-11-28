@@ -1,4 +1,4 @@
-// The Future theme's buildings redrawn at 2× (src/web/village/themes/future.js,
+// The Future theme's buildings redrawn at 2× (src/web/village/themes/future/index.js,
 // #465), under node:
 //   node --test tools/village-tests/
 // Each is painted onto a fake context that follows the detail transform, at
@@ -11,8 +11,8 @@ import assert from 'node:assert/strict';
 globalThis.window ??= {}; // state.js reads window.matchMedia, when there is one
 const V = '../../src/web/village/';
 const { state } = await import(V + 'state.js');
-const { FUTURE } = await import(V + 'themes/future.js');
-const { FB, futureBoard, futureDock, futureHall, futureScaffold } = await import(V + 'themes/futurebuildings.js');
+const { FUTURE } = await import(V + 'themes/future/index.js');
+const { FB, futureBoard, futureDock, futureHall, futureScaffold } = await import(V + 'themes/future/buildings.js');
 
 /* The 1× art's scene box for each sprite, [x0, y0, x1, y1] (x1, y1 exclusive). */
 const FOOTPRINT = {"B.cottage.working":[20,7,36,36],"B.cottage.idle":[20,16,36,36],"B.cottage.blocked":[20,16,36,36],"B.cottage.unknown":[20,16,36,36],"B.workshop.working":[20,16,36,36],"B.workshop.idle":[20,16,36,36],"B.workshop.blocked":[20,16,36,36],"B.workshop.unknown":[20,16,36,36],"B.feature.working":[20,16,36,36],"B.feature.idle":[20,16,36,36],"B.feature.blocked":[20,16,36,36],"B.feature.unknown":[20,16,36,36],"B.bug.working":[20,16,36,36],"B.bug.idle":[20,16,36,36],"B.bug.blocked":[20,16,36,36],"B.bug.unknown":[20,16,36,36],"B.security.working":[20,16,36,36],"B.security.idle":[20,18,36,36],"B.security.blocked":[20,18,36,36],"B.security.unknown":[20,18,36,36],"B.tests.working":[20,4,36,36],"B.tests.idle":[20,17,36,36],"B.tests.blocked":[20,17,36,36],"B.tests.unknown":[20,17,36,36],"B.research.working":[20,16,36,36],"B.research.idle":[20,17,36,36],"B.research.blocked":[20,17,36,36],"B.research.unknown":[20,17,36,36],"B.docs.working":[20,16,36,36],"B.docs.idle":[20,17,36,36],"B.docs.blocked":[20,17,36,36],"B.docs.unknown":[20,17,36,36],"B.refactor.working":[20,21,36,36],"B.refactor.idle":[20,21,36,36],"B.refactor.blocked":[20,21,36,36],"B.refactor.unknown":[20,21,36,36],"B.perf.working":[20,18,36,36],"B.perf.idle":[20,18,36,36],"B.perf.blocked":[20,18,36,36],"B.perf.unknown":[20,18,36,36],"B.chores.working":[20,23,36,36],"B.chores.idle":[20,23,36,36],"B.chores.blocked":[20,23,36,36],"B.chores.unknown":[20,23,36,36],"hall.working":[16,21,56,62],"hall.idle":[16,21,56,62],"hall.blocked":[16,21,56,62],"board":[20,20,38,35],"dock":[20,20,46,27],"scaffold":[21,18,36,36],"gatehouse":[20,20,72,43],"decor.0":[21,20,26,28],"decor.1":[20,20,28,27],"decor.2":[21,21,28,27],"decor.3":[20,20,28,28],"decor.4":[20,22,28,27],"decor.5":[20,21,28,26],"border":[0,11,120,81]};

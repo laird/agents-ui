@@ -1,4 +1,4 @@
-// The future theme's scenery at 2× (themes/future.js, #453): each sprite
+// The future theme's scenery at 2× (themes/future/index.js, #453): each sprite
 // keeps its 1× footprint and gains detail finer than a scene pixel.
 //   node --test tools/village-tests/
 // Also run by `cargo test village_node_tests`.
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 globalThis.window = { matchMedia: () => ({ matches: false }) };
 performance.now = () => 1000; // the groves glow in turn: pin the clock (#450)
 const { hash } = await import('../../src/web/village/palette.js');
-const { FUTURE: T } = await import('../../src/web/village/themes/future.js');
+const { FUTURE: T } = await import('../../src/web/village/themes/future/index.js');
 
 /* A canvas that follows translate/scale, and records each rect in scene pixels. */
 function recorder() {

@@ -1,12 +1,12 @@
 /* ---------- The Medieval theme's castle, notice board and docks at 2× (#463) ----------
  * No DOM, so node tests it (tools/village-tests/medievalbuildings.test.mjs).
- * themes/medieval.js draws with these (its gatehouse is there, redrawn the
+ * themes/medieval/index.js draws with these (its gatehouse is there, redrawn the
  * same way; the houses are in sprites/houses.js). Each draws in detail
  * pixels (detail.js) on the scene pixels its 1× art covered. */
-import { P, SHADE, SHINE, glassOf } from '../palette.js';
-import { note } from '../cvdmarks.js';
-import { detail } from '../detail.js';
-import { bricks, px } from '../art2x.js';
+import { P, SHADE, SHINE, glassOf } from '../../palette.js';
+import { note } from '../../cvdmarks.js';
+import { detail } from '../../detail.js';
+import { bricks, px } from '../../art2x.js';
 
 const PURPLE = '#804098', PURPLE_D = '#603078';
 /* A conical tower roof with a gold finial, its widest row 16 across at

@@ -14,9 +14,9 @@
 import { state } from './state.js';
 import { F, P, blink } from './palette.js';
 import { puffs } from './sprites/houses.js';
-import { MEDIEVAL } from './themes/medieval.js';
-import { M, MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MEDIEVAL } from './themes/medieval/index.js';
+import { M, MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import { drawVillage } from './registry.js';
 import { ctx, otherTheme, porterPos, sizeCanvas, worldGeom, worldScenes } from './layout.js';
 import { DETAIL, detail, prepare } from './detail.js';

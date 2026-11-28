@@ -1,12 +1,12 @@
 /* ---------- The Future theme's buildings at 2× (#465) ----------
  * No DOM, so node tests it (tools/village-tests/futurebuildings.test.mjs).
- * themes/future.js draws its houses, hall, board, dock and scaffold with these. */
-import { now } from '../state.js';
-import { F, P, SHADE, blink, hash } from '../palette.js';
-import { note } from '../cvdmarks.js';
-import { puffs } from '../sprites/houses.js';
-import { detail } from '../detail.js';
-import { disc, px } from '../art2x.js';
+ * themes/future/index.js draws its houses, hall, board, dock and scaffold with these. */
+import { now } from '../../state.js';
+import { F, P, SHADE, blink, hash } from '../../palette.js';
+import { note } from '../../cvdmarks.js';
+import { puffs } from '../../sprites/houses.js';
+import { detail } from '../../detail.js';
+import { disc, px } from '../../art2x.js';
 
 /* Each draws in detail pixels (detail.js) on the scene pixels it always
  * covered: pods with a smooth dome, round portholes and panel seams, the

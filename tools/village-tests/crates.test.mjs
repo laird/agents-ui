@@ -15,9 +15,9 @@ const { DIGITS, KINDCOL, PRIOCOL } = await import(V + 'palette.js');
 const crates = await import(V + 'crates.js');
 const { CRATE_W, CRATE_H, STENCIL_ROW, stencilColumns, stencilInk, ribbon, roped, glint, dent } = crates;
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 
 /* A canvas of detail pixels: fillRect lands on a grid through the transform
  * (scale and translate only, as the village uses). */

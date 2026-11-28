@@ -73,9 +73,9 @@ test('the well, its bubble and the hall sign are drawn in detail pixels', async 
   const { DETAIL } = await import(V + 'detail.js');
   const { state } = await import(V + 'state.js');
   const { THEMES } = await import(V + 'themes/registry.js');
-  await import(V + 'themes/medieval.js');
-  await import(V + 'themes/modern.js');
-  await import(V + 'themes/future.js');
+  await import(V + 'themes/medieval/index.js');
+  await import(V + 'themes/modern/index.js');
+  await import(V + 'themes/future/index.js');
   const { well, limitBubble, limitSign, WELL } = await import(V + 'well.js');
   let scale = 1, x0 = 0, y0 = 0;
   const stack = [], rects = [];

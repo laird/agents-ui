@@ -1764,19 +1764,20 @@ mod tests {
         let mut files = Vec::new();
         walk(&root, &root, &mut files);
         files.sort();
-        // And the module list build.rs writes (#520), which is not on disk.
+        // And the module and theme lists build.rs writes (#520, #604), which are not on disk.
         files.push("modules.js".to_string());
+        files.push("themes.js".to_string());
         files.sort();
         let embedded: Vec<&str> = VILLAGE_ASSETS.iter().map(|(p, _, _)| *p).collect();
-        assert_eq!(embedded, files, "VILLAGE_ASSETS is every file under src/web/village/ and modules.js, sorted");
+        assert_eq!(embedded, files, "VILLAGE_ASSETS is every file under src/web/village/, modules.js and themes.js, sorted");
         assert!(files.len() >= 35 && files.iter().any(|f| f.contains('/')), "subdirectories included: {files:?}");
         for path in files.iter().filter(|p| *p != "index.html") {
             let app = make_app(make_web_state(new_shared_state()));
             let resp = app.oneshot(Request::builder().uri(format!("/village/{path}")).body(Body::empty()).unwrap()).await.unwrap();
             assert_eq!(resp.status(), StatusCode::OK, "{path}");
             let body = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
-            let disk = if path == "modules.js" { village_asset(path).unwrap().1.as_bytes().to_vec() } else { std::fs::read(root.join(path)).unwrap() };
-            assert_eq!(body, disk, "{path} is served as it is on disk (modules.js as generated)");
+            let disk = if path == "modules.js" || path == "themes.js" { village_asset(path).unwrap().1.as_bytes().to_vec() } else { std::fs::read(root.join(path)).unwrap() };
+            assert_eq!(body, disk, "{path} is served as it is on disk (modules.js and themes.js as generated)");
         }
         // The page itself is /village.
         let app = make_app(make_web_state(new_shared_state()));
@@ -1827,11 +1828,12 @@ mod tests {
         }
         // main.js loads the generated list (build.rs, #520), which lists every script but itself.
         assert!(seen.iter().any(|s| s == "modules.js"), "main.js never loads modules.js");
+        assert!(seen.iter().any(|s| s == "themes.js"), "main.js never loads themes.js");
         // The features and the modules they lean on, two imports or more away included.
         for module in [
             "registry.js", "layout.js", "detail.js", "lifecycle.js", "docks.js", "barrels.js", "trips.js", "ship.js", "gatehouse.js", "weather.js", "buildweather.js", "bounces.js", "bouncemarks.js", "features.js", "envrow.js", "envlabels.js", "voyages.js", "worlds.js", "panels.js", "dialogs.js",
             "labels.js", "houselabel.js", "alarms.js", "key.js", "keyrows.js", "data.js", "state.js", "palette.js", "sprites/houses.js", "scenery.js", "people.js",
-            "themes/registry.js", "themes/medieval.js", "themes/modern.js", "themes/future.js", "saver.js", "screensaver.js", "rest.js",
+            "themes.js", "themes/registry.js", "themes/season.js", "themes/medieval/index.js", "themes/modern/index.js", "themes/future/index.js", "saver.js", "screensaver.js", "rest.js",
         ] {
             assert!(seen.iter().any(|s| s == module), "main.js never loads {module}");
         }

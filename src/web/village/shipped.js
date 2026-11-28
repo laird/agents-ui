@@ -19,8 +19,8 @@ import { link, objAt } from './dialogs.js';
 import { cv } from './layout.js';
 import { agoWords } from './envlabels.js';
 import { dimmedAt, saverOptions } from './saver.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 import { hallFlag, hallFlagWords, newCelebrations } from './shipdecide.js';
 
 const SHIP_NIGHT = saverOptions(location.search, location.hash).dim;

@@ -57,7 +57,7 @@ pub(super) fn village_source() -> String {
 }
 
 /// The files a village module imports, as paths under `village/`:
-/// `import { P } from '../palette.js';` in `themes/modern.js` is `palette.js`.
+/// `import { P } from '../palette.js';` in `themes/modern/index.js` is `palette.js`.
 pub(super) fn village_imports(path: &str, body: &str) -> Vec<String> {
     let dir: Vec<&str> = path.split('/').collect::<Vec<_>>()[..path.matches('/').count()].to_vec();
     body.lines()

@@ -8,7 +8,7 @@ globalThis.window ??= {};
 const V = '../../src/web/village/';
 const { state } = await import(V + 'state.js');
 const { THEMES } = await import(V + 'themes/registry.js');
-await import(V + 'themes/medieval.js'); await import(V + 'themes/modern.js'); await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js'); await import(V + 'themes/modern/index.js'); await import(V + 'themes/future/index.js');
 const { bayBanner, envKeep, envShed, envSign, failFlag, flame, poleFlag, signText } = await import(V + 'envart.js');
 const { drawBanner } = await import(V + 'bannerart.js');
 

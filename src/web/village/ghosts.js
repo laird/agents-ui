@@ -19,8 +19,8 @@ import { registerDialogPart, registerHit, registerKey, registerLabels, registerL
 import { issueLabel, issueOf, link } from './dialogs.js';
 import { when } from './bouncemarks.js';
 import { failureLines, flakyButtonWords, flakyFileUrl, flakyFileWords, ghostRoom, ghostSpot, ghostTags, ghostsOf, noteFlakyIssues } from './ghostmarks.js';
-import { MODERN } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MODERN } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 
 /* Each `Flaky:` issue seen per village, so one that closes is noticed. */
 const SEEN = new Map();

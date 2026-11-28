@@ -1,5 +1,5 @@
-// The Modern theme's buildings redrawn at 2× (themes/modernhouses.js and
-// themes/modern.js, #464): offices of every kind, headquarters, the
+// The Modern theme's buildings redrawn at 2× (themes/modern/houses.js and
+// themes/modern/index.js, #464): offices of every kind, headquarters, the
 // whiteboard, the loading dock, the scaffold and the QA checkpoint. Each
 // keeps the footprint it had at 1×, so layout, labels, taps and Fit are
 // unchanged, and draws on the detail grid rather than in scene pixels.
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { matchMedia: () => ({ matches: false }) };
-const { MODERN } = await import('../../src/web/village/themes/modern.js');
+const { MODERN } = await import('../../src/web/village/themes/modern/index.js');
 const { state } = await import('../../src/web/village/state.js');
 const { NOTECOL } = await import('../../src/web/village/palette.js');
 

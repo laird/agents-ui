@@ -7,9 +7,9 @@ import { F, P, SHADE, blink } from './palette.js';
 import { digits } from './scenery.js';
 import { detail } from './detail.js';
 import { disc, px } from './art2x.js';
-import { MEDIEVAL } from './themes/medieval.js';
-import { M } from './themes/modern.js';
-import { FUTURE } from './themes/future.js';
+import { MEDIEVAL } from './themes/medieval/index.js';
+import { M } from './themes/modern/index.js';
+import { FUTURE } from './themes/future/index.js';
 
 /* A flag on a pole, drawn in detail pixels (detail.js) on the scene pixels
  * its 1× art covered (#475): swallowtail cloth in the feature's own colour,

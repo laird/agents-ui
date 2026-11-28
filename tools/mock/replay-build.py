@@ -128,12 +128,33 @@ def module_list():
     """modules.js as build.rs writes it (#520): an import of every script but main.js."""
     return "".join(f"import './{f}';\n" for f in village_scripts() if f != "main.js")
 
+THEME_LIST = "themes.js"
+
+def theme_folders():
+    """The theme folders (themes/<id>/index.js) as (order, id), by order, as build.rs reads them (#604)."""
+    out = []
+    for f in village_scripts():
+        m = re.fullmatch(r"themes/([^/]+)/index\.js", f)
+        if not m:
+            continue
+        tid, src = m.group(1), (VILLAGE / f).read_text()
+        at = src.find(f"id: '{tid}'")
+        order = re.match(r"\s*(-?\d+)", src[src.find("order:", at) + len("order:"):]) if at >= 0 and src.find("order:", at) >= 0 else None
+        if not order:
+            raise SystemExit(f"themes/{tid}/index.js: no `order:` after `id: '{tid}'`")
+        out.append((int(order.group(1)), tid))
+    return sorted(out)
+
+def theme_list():
+    """themes.js as build.rs writes it (#604): each theme folder's index.js, in `order`."""
+    return "".join(f"import './themes/{tid}/index.js';\n" for _, tid in theme_folders())
+
 def read_module(rel, path):
-    """A module's source; modules.js is generated, not on disk."""
-    if rel == MODULES:
+    """A module's source; modules.js and themes.js are generated, not on disk."""
+    if rel in (MODULES, THEME_LIST):
         if path.exists():
             raise SystemExit(f"{rel}: build.rs generates this name; rename the file")
-        return module_list()
+        return module_list() if rel == MODULES else theme_list()
     return path.read_text()
 
 def bundle(entry, patch=lambda rel, src: src):

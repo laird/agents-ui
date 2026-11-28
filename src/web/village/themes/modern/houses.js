@@ -7,12 +7,12 @@
  * coarse for: window mullions, sills and blinds, brick bond, a lattice
  * crane, a ribbed observatory dome, fan blades, a corrugated warehouse.
  *
- * The colours live here too (MC; themes/modern.js exports them as M), so
+ * The colours live here too (MC; themes/modern/index.js exports them as M), so
  * this module needs nothing from modern.js. */
-import { P, blink, hash } from '../palette.js';
-import { puffs } from '../sprites/houses.js';
-import { detail } from '../detail.js';
-import { bricks, dither, px } from '../art2x.js';
+import { P, blink, hash } from '../../palette.js';
+import { puffs } from '../../sprites/houses.js';
+import { detail } from '../../detail.js';
+import { bricks, dither, px } from '../../art2x.js';
 
 export const MC = {
   lawn: '#68b050', lawnD: '#58a040', asphalt: '#505868', asphaltD: '#383c48', dash: '#f0d850',

@@ -13,9 +13,9 @@ const V = '../../src/web/village/';
 const T = await import(V + 'almanactally.js');
 const { DETAIL, prepare } = await import(V + 'detail.js');
 const { state } = await import(V + 'state.js');
-await import(V + 'themes/medieval.js');
-await import(V + 'themes/modern.js');
-await import(V + 'themes/future.js');
+await import(V + 'themes/medieval/index.js');
+await import(V + 'themes/modern/index.js');
+await import(V + 'themes/future/index.js');
 const { THEMES } = await import(V + 'themes/registry.js');
 const { almanacArt, ALMANAC_BOUNCE, ALMANAC_REVERT, almanacLook } = await import(V + 'almanac.js');
 
