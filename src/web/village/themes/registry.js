@@ -29,7 +29,7 @@
  *              { style, body, dress, sash?, draw?, everyStatus? }
  *            style: a name for the look, which seeds who each agent is
  *              (with the agent's id) and picks sub-agents' props (subprops.js);
- *            body: four 8×12 body templates in people.js's letters;
+ *            body: four 8×12 body templates in people.js's letters (unless draw);
  *            dress: { cloth, accent, legs, mayor: { c, C, t, p } } colours;
  *            sash: the manager wears a sash (Medieval);
  *            draw(c, x, y, seed, h, kind, opts): draws the figure itself
