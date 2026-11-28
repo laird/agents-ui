@@ -63,7 +63,7 @@ test('elves are dressed in red and green, with a white-trimmed hat over a face',
   const cloth = new Set();
   for (const seed of SEEDS) {
     const c = draw(seed, 'stand');
-    for (const [r, g] of NP.people.dress.cloth) if (c.colours().has(r)) cloth.add(r);
+    for (const [r] of NP.people.dress.cloth) if (c.colours().has(r)) cloth.add(r);
     // The hat's fur trim: white across the brim row (scene row 3, detail rows 46–47).
     assert.equal(c.at(2 * 20 + 6, 2 * 23), P.white, `${seed}: the trim`);
     // Something above the brim: the hat itself.
@@ -98,7 +98,6 @@ test('every pose draws, for elves and Santa, and differs from standing', () => {
 
 test('the status language is kept: waving raises a hand above the hat, at work a hammer', () => {
   const stand = draw('agent-3', 'stand'), wave = draw('agent-3', 'wave'), work = draw('agent-3', 'work');
-  const top = c => Math.min(...[...c.px.keys()].map(k => +k.split(',')[1]));
   // The raised hand: new pixels beside the hat, above the brim.
   assert.ok([...wave.px.keys()].some(k => !stand.px.has(k) && +k.split(',')[1] < 2 * 23), 'a hand up high');
   assert.ok(work.colours().has(P.stone), 'the hammer\'s head');
