@@ -18,16 +18,28 @@ panel.className = 'win chat';
 panel.id = 'chat';
 panel.hidden = true;
 panel.setAttribute('role', 'dialog');
-panel.innerHTML = `<button type="button" class="chat-close" aria-label="Close chat">×</button>
+panel.innerHTML = `<button type="button" class="chat-min" aria-label="Minimise chat" aria-expanded="true">–</button><button type="button" class="chat-close" aria-label="Close chat">×</button>
   <h2 id="chat-title"></h2>
   <pre id="chat-out" aria-live="polite"></pre>
   <p class="chat-warn" id="chat-warn" hidden></p>
-  <form id="chat-form" hidden><input id="chat-in" type="text" autocomplete="off" aria-label="Message">
+  <form id="chat-form" hidden><input id="chat-in" type="text" autocomplete="off" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Message">
     <button type="submit">Send</button>${CHAT_KEYS.map(k => `<button type="button" data-key="${esc(k.key)}">${esc(k.label)}</button>`).join('')}</form>
   <p class="dim" id="chat-msg" role="status"></p>`;
 document.body.appendChild(panel);
 const out = panel.querySelector('#chat-out'), form = panel.querySelector('#chat-form'), input = panel.querySelector('#chat-in');
 const warn = panel.querySelector('#chat-warn'), msg = panel.querySelector('#chat-msg');
+/* For dockview.js (#595), which docks the panel below the map on a phone. */
+export const chatPanel = panel, chatOutput = out;
+/* Minimised (#595): a wide screen's corner window shrinks to its title bar,
+ * so the map stays usable; a docked one (a phone) has no need to. */
+const minBtn = panel.querySelector('.chat-min');
+function minimise(on) {
+  panel.classList.toggle('min', on);
+  minBtn.setAttribute('aria-expanded', String(!on));
+  minBtn.setAttribute('aria-label', on ? 'Restore chat' : 'Minimise chat');
+  minBtn.textContent = on ? '□' : '–';
+}
+minBtn.addEventListener('click', () => minimise(!panel.classList.contains('min')));
 
 /* Whether this server takes input: asked once it answers. */
 let chatWritable = null;
@@ -77,6 +89,7 @@ export async function openChat(project, role, title, text = '') {
   msg.textContent = '';
   out.textContent = 'Loading…';
   panel.hidden = false;
+  minimise(false);
   document.getElementById('dialog').hidden = true;
   watch(who);
   const ok = await chatCanWrite();

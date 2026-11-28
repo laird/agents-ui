@@ -85,8 +85,9 @@
   .dialog .links a { font: 700 13px var(--mono); color: #241400; background: var(--gold); border-radius: 4px; padding: 5px 10px; text-decoration: none; }
   .dialog .links a:hover { filter: brightness(1.1); }
   /* The chat panel (#566, chat.js): over the map, a session's output and a line to type into it. */
-  .chat { position: fixed; right: 16px; bottom: 24px; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 12px 14px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
-  .chat h2 { margin: 0 28px 0 0; font: 700 15px var(--mono); color: var(--gold); }
+  /* A corner window no taller than half the window (#595), so the map stays usable; – shrinks it to its title. */
+  .chat { position: fixed; right: 16px; bottom: 24px; width: min(640px, calc(100vw - 32px)); max-height: 50vh; max-height: 50dvh; padding: 12px 14px; z-index: 12; display: flex; flex-direction: column; gap: 8px; }
+  .chat h2 { margin: 0 56px 0 0; font: 700 15px var(--mono); color: var(--gold); }
   .chat pre { margin: 0; flex: 1; min-height: 160px; max-height: 50vh; overflow: auto; font: 13px/1.35 var(--mono); color: var(--ink); background: rgba(0,0,0,.35); padding: 8px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .chat .chat-close { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--ink); font: 700 16px var(--mono); cursor: pointer; }
   .chat .chat-warn { margin: 0; font: 700 13px var(--mono); color: #f86868; }
@@ -94,6 +95,27 @@
   .chat input { flex: 1; min-width: 12em; font: 14px var(--mono); padding: 5px 8px; border-radius: 4px; border: 2px solid var(--gold); background: var(--win-bot); color: var(--ink); }
   .chat form button { font: 700 14px var(--mono); color: var(--ink); background: var(--win-bot); border: 2px solid var(--gold); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   .chat .dim { margin: 0; color: var(--ink-dim); font: 13px var(--mono); }
+  .chat .chat-min { position: absolute; top: 8px; right: 36px; background: none; border: 0; color: var(--ink); font: 700 16px var(--mono); cursor: pointer; }
+  html:not(.docked) .chat.min > :not(h2):not(.chat-min):not(.chat-close) { display: none; }
+  /* A phone (#595, dockview.js): an open chat or detail panel docks below
+   * the map instead of covering it. The page is pinned to the visual
+   * viewport, which is what the on-screen keyboard leaves (iOS overlays the
+   * keyboard, Android resizes for it), so the input row stays just above it.
+   * The map takes --map-h and Fit shrinks the whole village into it; the
+   * panel takes the rest, in the page's flow. */
+  html.docked:not(.screensaver) body { position: fixed; left: 0; right: 0; top: var(--vv-top, 0); height: var(--vv-h, 100dvh);
+    display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
+  html.docked:not(.screensaver) .stage { display: flex; flex: 0 0 var(--map-h); min-height: 0; }
+  html.docked:not(.screensaver) .viewport { flex: 1; min-height: 0; overflow: hidden; }
+  html.docked .dialog, html.docked .chat { position: relative; left: auto; right: auto; bottom: auto; transform: none; width: auto; max-height: none; flex: 1 1 0; min-height: 0; overflow: auto; margin-top: 6px; }
+  html.docked .chat pre { min-height: 3em; max-height: none; }
+  html.docked .chat .chat-min { display: none; }
+  /* The house the panel is about, ringed on the shrunk map. */
+  html.docked .hk.subject { opacity: 1; outline: 3px solid var(--focus, var(--gold)); outline-offset: 1px; box-shadow: 0 0 0 5px rgba(6,8,20,.85); }
+  /* The keyboard is up: no bar, the map a strip, the panel's latest lines over the input. */
+  html.kb-up .bar, html.kb-up .fstrip, html.kb-up .minimap, html.kb-up .alabels { display: none; }
+  html.kb-up:not(.screensaver) body { padding-top: 4px; }
+  html.kb-up .chat h2 { display: none; }
   .dialog .attach-cmds { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
   .dialog .attach-cmds .cmd { display: flex; gap: 6px; align-items: center; }
   .dialog .attach-cmds code { flex: 1; font: 12px var(--mono); background: rgba(0,0,0,.25); padding: 4px 6px; border-radius: 4px; user-select: all; overflow-wrap: anywhere; }

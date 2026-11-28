@@ -34,7 +34,8 @@ try { zoom = Math.max(-ZOOM_MAX_SCALE, Math.min(ZOOM_MAX_SCALE, parseInt(localSt
  * scene's size, so the 2× canvas fills exactly the room the 1× one did. */
 function fitScale() {
   const vp = document.getElementById('viewport'), w = cv.width / DETAIL, h = cv.height / DETAIL;
-  const tall = state.screensaver || !matchMedia(NARROW).matches;
+  // A phone with a panel docked under the map (#595, dockview.js): the whole map, in the room above it.
+  const tall = state.screensaver || !matchMedia(NARROW).matches || document.documentElement.classList.contains('docked');
   // A phone (#437): never a sliver; at PHONE_MIN the map scrolls sideways, from the dev village.
   if (!tall) return phoneScale(w, h, vp.clientWidth - 8);
   return chooseScale(w, h, vp.clientWidth - 8, vp.clientHeight - 8);

@@ -9,6 +9,7 @@ mod coins;
 mod core;
 mod counting;
 mod decisions;
+mod dock;
 mod envrow;
 mod fit;
 mod gatehouse;

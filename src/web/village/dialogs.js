@@ -210,6 +210,7 @@ export function openInfo(info, keepHistory) {
 /* Do what a click on `o` does; false when it does nothing (open ground). A
  * kind may act instead of opening its dialog (a flag follows its feature). */
 export function act(o, sc, theme) {
+  markSubject(sc && sc.v ? `${sc.v.project}|${keyOf(o)}` : '');
   const hit = HITS[o.kind];
   if (hit && hit.act) return hit.act(o, sc, theme);
   const info = explain(o, sc, theme);
@@ -280,6 +281,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); })
  * to the mouse. */
 export const kbox = document.getElementById('hitkeys'), kbuttons = new Map();
 const keyOf = o => [o.kind, o.i ?? '', o.n ?? '', o.at ?? '', o.who ?? '', o.house ?? '', o.id ?? '', o.f ?? ''].join(':');
+/* What was last clicked: its target is marked, and a docked panel (#595,
+ * village.css) rings it, so the house a phone's panel is about stays found. */
+let subject = '';
+function markSubject(key) {
+  subject = key;
+  for (const [k, b] of kbuttons) b.classList.toggle('subject', k === key);
+}
 export function placeKeys() {
   const vp = document.getElementById('viewport'), r = cv.getBoundingClientRect(), vr = vp.getBoundingClientRect();
   const s = shownScale(), ox0 = r.left - vr.left + vp.scrollLeft, oy0 = r.top - vr.top + vp.scrollTop, keep = new Set();
@@ -299,6 +307,7 @@ export function placeKeys() {
         kbuttons.set(key, b); kbox.appendChild(b);
       }
       b.project = sc.v.project; b.obj = h.o; b.theme = theme;
+      b.classList.toggle('subject', key === subject);
       const label = [info.title, info.line].filter(Boolean).join(': ');
       b.setAttribute('aria-label', label);
       b.title = label;

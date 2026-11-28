@@ -8,7 +8,7 @@ use super::*;
 fn village_html_has_a_screensaver_mode() {
     let body = &village_source();
     // Fitted to the whole display: the height bounds the scale too, and zoom is ignored.
-    assert!(body.contains("const tall = state.screensaver || !matchMedia(NARROW).matches;"));
+    assert!(body.contains("const tall = state.screensaver || !matchMedia(NARROW).matches ||"));
     assert!(body.contains("if (state.screensaver) return f;"));
     // No bar, picker or buttons; no cursor; the labels stay on.
     assert!(body.contains("html.screensaver .bar, html.screensaver .fstrip, html.screensaver .legend"));
