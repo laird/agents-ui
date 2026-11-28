@@ -461,9 +461,9 @@ pub struct FeatureLink {
 /// and the GraphQL budget left, which costs nothing to ask (#611).
 pub const FEATURE_PARENTS_QUERY: &str = "query($owner:String!,$name:String!){rateLimit{remaining resetAt}\
 repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:UPDATED_AT,direction:DESC}){\
-nodes{number updatedAt subIssuesSummary{total} labels(first:30){nodes{name}}}}\
+nodes{number updatedAt subIssuesSummary{total completed} labels(first:30){nodes{name}}}}\
 closed:issues(states:CLOSED,first:20,orderBy:{field:UPDATED_AT,direction:DESC}){\
-nodes{number updatedAt subIssuesSummary{total} labels(first:30){nodes{name}}}}}}";
+nodes{number updatedAt subIssuesSummary{total completed} labels(first:30){nodes{name}}}}}}";
 
 /// The search string that finds candidate `Sub-task of #N` children. GitHub's
 /// search is loose, so results are re-checked with [`body_names_parent`].
@@ -980,7 +980,7 @@ mod tests {
         assert_eq!(fp.open.iter().map(|p| p.number).collect::<Vec<_>>(), vec![12, 346]);
         assert_eq!(fp.closed.iter().map(|p| p.number).collect::<Vec<_>>(), vec![401]);
         assert!(FEATURE_PARENTS_QUERY.contains("closed:issues(states:CLOSED"));
-        assert!(FEATURE_PARENTS_QUERY.contains("rateLimit{remaining resetAt}") && FEATURE_PARENTS_QUERY.matches("updatedAt").count() == 2);
+        assert!(FEATURE_PARENTS_QUERY.contains("rateLimit{remaining resetAt}") && FEATURE_PARENTS_QUERY.matches("updatedAt").count() == 2 && FEATURE_PARENTS_QUERY.matches("subIssuesSummary{total completed}").count() == 2);
     }
 
     #[test]

@@ -24,7 +24,9 @@ pub struct Parent {
     /// It has sub-issues; one without is linked by its children's
     /// `Sub-task of #N` lines, and only that needs a search.
     pub subs: bool,
-    /// Its `updatedAt`: a closed parent is read again only when it changes.
+    /// Its `updatedAt` and how many sub-issues are done: a closed parent is
+    /// read again only when this changes (a child closing need not touch the
+    /// parent's `updatedAt`).
     pub updated: String,
 }
 
@@ -73,7 +75,8 @@ fn parents_in(v: &serde_json::Value, pointer: &str) -> Vec<Parent> {
                 .pointer("/labels/nodes")
                 .and_then(|l| l.as_array())
                 .is_some_and(|l| l.iter().any(|l| l["name"] == "decomposed"));
-            let updated = n["updatedAt"].as_str().unwrap_or_default().to_string();
+            let done = n.pointer("/subIssuesSummary/completed").and_then(|t| t.as_u64()).unwrap_or(0);
+            let updated = format!("{}/{done}", n["updatedAt"].as_str().unwrap_or_default());
             (subs || decomposed).then_some(Parent { number, subs, updated })
         })
         .collect();
@@ -111,9 +114,11 @@ pub fn batch_args(parents: &[Parent]) -> Vec<String> {
     args
 }
 
-/// Each parent's link from a batch's response, in the parents' order: `None`
-/// for one that isn't a feature (or wasn't returned). `None` for the whole
-/// batch when the response has no repository.
+/// Each answered parent's link from a batch's response, in the parents'
+/// order: `None` for one that isn't a feature. A parent GitHub didn't answer
+/// (its issue alias null, or its search refused: `gh` reports the errors and
+/// still returns the rest) is left out, so what was read before stands.
+/// `None` for the whole batch when the response has no repository.
 pub fn batch_links_from_json(bytes: &[u8], parents: &[Parent]) -> Option<Vec<(u32, Option<FeatureLink>)>> {
     let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
     let repo = v.pointer("/data/repository").filter(|r| !r.is_null())?;
@@ -121,12 +126,15 @@ pub fn batch_links_from_json(bytes: &[u8], parents: &[Parent]) -> Option<Vec<(u3
     Some(
         parents
             .iter()
-            .map(|p| {
-                let issue = repo.get(format!("p{}", p.number)).cloned().unwrap_or(serde_json::Value::Null);
-                let search = v.pointer(&format!("/data/s{}", p.number)).unwrap_or(&empty).clone();
+            .filter_map(|p| {
+                let issue = repo.get(format!("p{}", p.number)).filter(|i| !i.is_null())?.clone();
+                let search = match p.subs {
+                    true => empty.clone(),
+                    false => v.pointer(&format!("/data/s{}", p.number)).filter(|s| !s.is_null())?.clone(),
+                };
                 // One parent's answer, shaped as feature_link_from_json reads it.
                 let one = serde_json::json!({ "data": { "repository": { "issue": issue }, "search": search } });
-                (p.number, feature_link_from_json(one.to_string().as_bytes()))
+                Some((p.number, feature_link_from_json(one.to_string().as_bytes())))
             })
             .collect(),
     )
@@ -154,10 +162,10 @@ mod tests {
                 {"number":346,"updatedAt":"2026-11-28T19:00:00Z","subIssuesSummary":{"total":6},"labels":{"nodes":[]}},
                 {"number":12,"updatedAt":"x","subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"decomposed"}]}},
                 {"number":9,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"bug"}]}}]},
-            "closed":{"nodes":[{"number":401,"updatedAt":"y","subIssuesSummary":{"total":3}}]}}}}"#;
+            "closed":{"nodes":[{"number":401,"updatedAt":"y","subIssuesSummary":{"total":3,"completed":2}}]}}}}"#;
         let fp = FeatureParents::from_json(json).unwrap();
-        assert_eq!(fp.open, vec![Parent { number: 12, subs: false, updated: "x".into() }, Parent { number: 346, subs: true, updated: "2026-11-28T19:00:00Z".into() }]);
-        assert_eq!(fp.closed, vec![Parent { number: 401, subs: true, updated: "y".into() }]);
+        assert_eq!(fp.open, vec![Parent { number: 12, subs: false, updated: "x/0".into() }, Parent { number: 346, subs: true, updated: "2026-11-28T19:00:00Z/0".into() }]);
+        assert_eq!(fp.closed, vec![Parent { number: 401, subs: true, updated: "y/2".into() }], "a child closing changes it");
         assert_eq!(fp.rate, Some(RateLimit { remaining: 812, reset_at: Some("2026-11-28T21:00:00Z".parse().unwrap()) }));
         assert_eq!(FeatureParents::from_json(br#"{"errors":[{"message":"API rate limit exceeded"}]}"#), None);
         assert_eq!(FeatureParents::from_json(b"oops"), None);
@@ -203,6 +211,13 @@ mod tests {
         assert_eq!(old.linked_by, super::super::issue::LinkedBy::Body);
         assert_eq!(got[2].1, None, "no subtasks: not a feature");
         assert_eq!(batch_links_from_json(br#"{"errors":[]}"#, &parents), None);
+        // Partly answered: #7 couldn't be resolved and #12's search was refused.
+        let partial = br#"{"data":{"repository":{"p346":{"number":346,"title":"E","url":"u","body":"",
+            "subIssues":{"nodes":[{"number":348,"title":"a","url":"u","state":"OPEN"}]}},
+            "p12":{"number":12,"title":"Old","url":"u","body":"","subIssues":{"nodes":[]}},"p7":null},"s12":null},
+          "errors":[{"type":"NOT_FOUND"},{"type":"RATE_LIMIT"}]}"#;
+        let got = batch_links_from_json(partial, &parents).unwrap();
+        assert_eq!(got.iter().map(|(n, l)| (*n, l.is_some())).collect::<Vec<_>>(), vec![(346, true)], "only what was answered");
     }
 
     #[test]

@@ -478,9 +478,10 @@ pub async fn fetch_feature_batch(transport: &ServerTransport, repo_path: &Path, 
         .await
         .map_err(|e| tracing::debug!("feature links: {e}"))
         .ok()?;
+    // `gh` exits non-zero when any alias has an error (one parent gone, one
+    // search refused), and still prints the rest: keep what was answered.
     if !output.status.success() {
         tracing::debug!("feature links: {}", String::from_utf8_lossy(&output.stderr).trim());
-        return None;
     }
     batch_links_from_json(&output.stdout, &parents)
 }
@@ -575,13 +576,20 @@ impl FeatureLinks {
             let Ok(mut c) = self.cache.lock() else { continue };
             for p in chunk {
                 let key = (repo.to_path_buf(), p.number);
-                // A batch that failed keeps what was read before, for a TTL
-                // more, rather than asking again on every refresh.
-                let link = match &got {
-                    Some(links) => links.iter().find(|(n, _)| *n == p.number).and_then(|(_, l)| l.clone()),
-                    None => c.get(&key).and_then(|e| e.link.clone()),
-                };
-                c.insert(key, Cached { at: std::time::Instant::now(), updated: p.updated.clone(), link });
+                match got.as_ref().and_then(|links| links.iter().find(|(n, _)| *n == p.number)) {
+                    Some((_, link)) => {
+                        c.insert(key, Cached { at: std::time::Instant::now(), updated: p.updated.clone(), link: link.clone() });
+                    }
+                    // Not answered (the batch failed, or this parent's part
+                    // of it): what was read before stands for a TTL more,
+                    // rather than being asked for on every refresh; a parent
+                    // never read is asked for again next refresh.
+                    None => {
+                        if let Some(e) = c.get_mut(&key) {
+                            e.at = std::time::Instant::now();
+                        }
+                    }
+                }
             }
         }
         self.remember(repo, listed);
@@ -589,6 +597,11 @@ impl FeatureLinks {
     }
 
     fn remember(&self, repo: &Path, listed: FeatureParents) {
+        // Parents no longer listed are let go.
+        if let Ok(mut c) = self.cache.lock() {
+            let listed_now = |n: u32| listed.open.iter().chain(&listed.closed).any(|p| p.number == n);
+            c.retain(|(r, n), _| r != repo || listed_now(*n));
+        }
         if let Ok(mut l) = self.last.lock() {
             l.insert(repo.to_path_buf(), listed);
         }
@@ -879,6 +892,19 @@ mod tests {
             assert_eq!(calls, 2, "the one needing a search is asked about apart");
             let (kept, calls, asked) = refresh(&links, &listed, true).await;
             assert_eq!((calls, asked, kept), (1, vec![1], got), "#2's search waits SEARCH_TTL");
+        }
+
+        #[tokio::test]
+        async fn a_parent_never_read_is_asked_for_again_after_a_failure_and_a_gone_one_let_go() {
+            let links = FeatureLinks::new(Duration::from_secs(45));
+            let listed = listing(vec![], vec![parent(401, true, "x")], 4000);
+            let (got, calls, _) = refresh(&links, &listed, true).await;
+            assert_eq!((calls, got.len()), (1, 0));
+            let (got, calls, _) = refresh(&links, &listed, false).await;
+            assert_eq!((calls, got.len()), (1, 1), "not hidden for CLOSED_TTL: asked again");
+            let (_, calls, _) = refresh(&links, &listing(vec![], vec![], 4000), false).await;
+            let (_, again, _) = refresh(&links, &listed, false).await;
+            assert_eq!((calls, again), (0, 1), "dropped from the listing, it was let go");
         }
 
         #[tokio::test]
