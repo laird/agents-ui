@@ -15,15 +15,18 @@ import { puffs } from '../../sprites/houses.js';
 import { chimney, door2, roof2, wall2, win2 } from '../../sprites/houseparts.js';
 import { NPC } from './colours.js';
 
-/* Snow on a roof W by H at (X, Y): a drift along its top, lumpy where it
- * thins, and icicles hanging from the eaves. `bare` leaves the right half
- * clear, as if shovelled. */
-export function snowCap(g, X, Y, W, H, bare = false) {
+/* Snow on a roof W wide at (X, Y): a drift along its top, lumpy where it
+ * thins. `bare` leaves the right half clear, as if shovelled. */
+export function snowCap(g, X, Y, W, bare = false) {
   const w = bare ? (W >> 1) : W - 2;
   px(g, X + 1, Y + 1, w, 3, NPC.snowL); px(g, X + 1, Y + 3, w, 1, NPC.snow);
   for (let k = 0; k < w; k += 4) px(g, X + 1 + k, Y + 4, Math.min(2, w - k), 1 + (k % 8 ? 0 : 1), NPC.snow);
   px(g, X + 1, Y + 1, w, 1, P.white);
-  for (let k = X + 2; k < X + W - 2; k += 3) px(g, k, Y + H, 1, 1 + Math.floor(hash(k, Y) * 3), NPC.iceL);
+}
+/* Icicles hanging from eaves W wide at (X, Y) down the wall's face, one to
+ * three detail pixels long: drawn after the wall, so they show on it. */
+export function icicles(g, X, Y, W) {
+  for (let k = X + 2; k < X + W - 2; k += 3) px(g, k, Y, 1, 1 + Math.floor(hash(k, Y) * 3), NPC.iceL);
 }
 /* A wreath, 6 across at (X, Y): a ring of pine with berries and a red bow. */
 export function wreath(g, X, Y) {
@@ -41,8 +44,8 @@ const plaque = (g, art) => { px(g, 11, 7, 10, 8, P.o); px(g, 12, 8, 8, 6, P.wood
 function elfCottage(g, st, t, roof, roofD, gable) {
   chimney(g, 22, -4, 8, 10); px(g, 22, -5, 8, 2, NPC.snowL); px(g, 23, -6, 5, 1, NPC.snowL);
   roof2(g, 0, 2, 32, 18, roof, roofD);
-  snowCap(g, 0, 2, 32, 18);
-  wall2(g, 2, 18, 28, 14, P.wood);
+  snowCap(g, 0, 2, 32);
+  wall2(g, 2, 18, 28, 14, P.wood); icicles(g, 0, 20, 32);
   win2(g, 4, 20, st); win2(g, 20, 20, st); door2(g, 12, 22, st);
   if (gable) gable(g, st, t); else wreath(g, 13, 8);
 }
@@ -103,8 +106,8 @@ export const NPB = {
   refactor: (c, x, y, st, t) => {
     detail(c, x, y, g => {
       chimney(g, 22, -4, 8, 10); px(g, 22, -5, 8, 2, NPC.snowL);
-      roof2(g, 0, 2, 32, 18, NPC.green, NPC.greenD); snowCap(g, 0, 2, 32, 18, true);
-      wall2(g, 2, 18, 28, 14, P.wood);
+      roof2(g, 0, 2, 32, 18, NPC.green, NPC.greenD); snowCap(g, 0, 2, 32, true);
+      wall2(g, 2, 18, 28, 14, P.wood); icicles(g, 0, 20, 16);
       win2(g, 4, 20, st); win2(g, 20, 20, st); door2(g, 12, 22, st); wreath(g, 13, 8);
       [26, 30].forEach(k => px(g, k, 6, 1, 26, P.woodL));
       for (let j = 8; j < 32; j += 4) px(g, 26, j, 5, 1, P.woodD);
@@ -139,7 +142,7 @@ export const NPB = {
 export const npHall = (c, x, y, st) => {
   const t = now(), glass = glassOf(st);
   detail(c, x - 4, y, g => {
-    chimney(g, 58, -22, 10, 16); px(g, 57, -23, 12, 3, NPC.snowL); px(g, 58, -24, 8, 1, NPC.snowL);
+    chimney(g, 58, -20, 10, 14); px(g, 57, -21, 12, 3, NPC.snowL); px(g, 58, -22, 8, 1, NPC.snowL);
     // The roof: a steep pitch in courses, the far slope in shade, snow along it.
     for (let j = 0; j < 20; j++) {
       const a = Math.max(0, 18 - 2 * j), Y = -22 + j;
@@ -196,6 +199,8 @@ export const npBoard = (c, x, y, notes) => {
     px(g, 14, 0, 8, 2, NPC.gold); px(g, 17, 0, 2, 2, NPC.red);
   });
   notes.slice(0, 8).forEach((n, i) => note(c, x + 2 + (i % 4) * 4, y + 2 + Math.floor(i / 4) * 4, n.label, P.white));
+  // A pin at the top of each note.
+  detail(c, x, y, g => notes.slice(0, 8).forEach((n, i) => px(g, 6 + (i % 4) * 8, 4 + Math.floor(i / 4) * 8, 1, 1, P.stoneD)));
 };
 
 /* The Mailroom's counter, the dock (#598): snow along its top where the

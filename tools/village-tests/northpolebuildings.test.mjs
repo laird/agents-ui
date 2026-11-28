@@ -51,7 +51,7 @@ const G = { y: 20, x0: 40, w: 32, rx: 24, rw: 12, tables: [[44, 30], [56, 30]] }
 const SPRITES = {
   ...Object.fromEntries(Object.keys(THEMES.medieval.B).flatMap(k => STATUSES.map(st =>
     [`B.${k}.${st}`, [(c, t) => NP.B[k](c, 20, 20, st, t), [20, 16, 36, 36], st === 'working']]))),
-  ...Object.fromEntries(['working', 'idle', 'blocked'].map(st => [`hall.${st}`, [c => NP.hall(c, 20, 40, st), [16, 21, 56, 62], st === 'working']])),
+  ...Object.fromEntries(['working', 'idle', 'blocked'].map(st => [`hall.${st}`, [c => NP.hall(c, 20, 40, st), [16, 29, 56, 62], st === 'working']])),
   board: [c => NP.board(c, 20, 20, [{ label: 'needs-design' }, { label: 'proposal' }, { label: 'conflict' }]), [20, 20, 38, 35]],
   dock: [c => NP.dock(c, 20, 20, 26), [20, 20, 46, 27]],
   gatehouse: [(c, t) => { NP.gatehouse(c, G, t, new Set()); NP.gatehouse(c, G, t, new Set([1, 2])); }, [20, 20, 73, 43]],
@@ -83,6 +83,8 @@ test('the status marks: windows lit while working and dark when unknown, the doo
     // The door shut and dark: its planks, hinges and knob aren't drawn.
     assert.ok(at('blocked').n < at('idle').n, `${k}: the door is dark while blocked`);
   }
+  // Icicles hang from every roof's eaves, over the wall.
+  for (const k of Object.keys(NP.B)) assert.ok(measure((c, t) => NP.B[k](c, 20, 20, 'idle', t), [0]).cols.has(NPC.iceL), `${k}: icicles`);
   const hall = st => measure(c => NP.hall(c, 20, 40, st), [0]).cols;
   assert.ok(hall('working').has(P.lamp) && !hall('idle').has(P.lamp), "Santa's Workshop lights up while working");
   assert.ok(hall('idle').has(NPC.greenD) && !hall('blocked').has(NPC.greenD), 'its great door stands dark while Santa waits on you');
