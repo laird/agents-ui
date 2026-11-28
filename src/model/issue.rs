@@ -454,58 +454,16 @@ pub struct FeatureLink {
     pub closed: bool,
 }
 
-/// The GraphQL query `crate::github::fetch_feature_link` sends: the parent
-/// with its sub-issues, plus a search for `Sub-task of #N` bodies, so both
-/// sources cost one round trip.
-pub const FEATURE_LINK_QUERY: &str = "query($owner:String!,$name:String!,$number:Int!,$q:String!){\
-repository(owner:$owner,name:$name){issue(number:$number){number title url body \
-subIssues(first:100){nodes{number title url state stateReason}}}}\
-search(query:$q,type:ISSUE,first:100){nodes{... on Issue{number title url state stateReason body}}}}";
-
 /// The GraphQL query `crate::github::fetch_feature_parents` sends: the
 /// repository's open issues with their sub-issue counts and labels, and the
 /// recently closed ones (an epic is often closed before it reaches
-/// production, and may still ship today, #482).
-pub const FEATURE_PARENTS_QUERY: &str = "query($owner:String!,$name:String!){\
+/// production, and may still ship today, #482). Each with its `updatedAt`,
+/// and the GraphQL budget left, which costs nothing to ask (#611).
+pub const FEATURE_PARENTS_QUERY: &str = "query($owner:String!,$name:String!){rateLimit{remaining resetAt}\
 repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:UPDATED_AT,direction:DESC}){\
-nodes{number subIssuesSummary{total} labels(first:30){nodes{name}}}}\
+nodes{number updatedAt subIssuesSummary{total} labels(first:30){nodes{name}}}}\
 closed:issues(states:CLOSED,first:20,orderBy:{field:UPDATED_AT,direction:DESC}){\
-nodes{number subIssuesSummary{total} labels(first:30){nodes{name}}}}}}";
-
-/// Open issues that are feature parents: they have sub-issues, or carry
-/// autocoder's `decomposed` label. Sorted; empty when the JSON can't be read.
-pub fn feature_parents_from_json(bytes: &[u8]) -> Vec<u32> {
-    parents_at(bytes, "/data/repository/issues/nodes")
-}
-
-/// The recently closed issues that are feature parents, as
-/// [`feature_parents_from_json`] reads the open ones.
-pub fn closed_feature_parents_from_json(bytes: &[u8]) -> Vec<u32> {
-    parents_at(bytes, "/data/repository/closed/nodes")
-}
-
-fn parents_at(bytes: &[u8], pointer: &str) -> Vec<u32> {
-    let Ok(v) = serde_json::from_slice::<serde_json::Value>(bytes) else {
-        return Vec::new();
-    };
-    let nodes = v.pointer(pointer).and_then(|n| n.as_array());
-    let mut parents: Vec<u32> = nodes
-        .into_iter()
-        .flatten()
-        .filter(|n| {
-            let subs = n.pointer("/subIssuesSummary/total").and_then(|t| t.as_u64()).unwrap_or(0);
-            let decomposed = n
-                .pointer("/labels/nodes")
-                .and_then(|l| l.as_array())
-                .is_some_and(|l| l.iter().any(|l| l["name"] == "decomposed"));
-            subs > 0 || decomposed
-        })
-        .filter_map(|n| n["number"].as_u64().and_then(|x| u32::try_from(x).ok()))
-        .collect();
-    parents.sort_unstable();
-    parents.dedup();
-    parents
-}
+nodes{number updatedAt subIssuesSummary{total} labels(first:30){nodes{name}}}}}}";
 
 /// The search string that finds candidate `Sub-task of #N` children. GitHub's
 /// search is loose, so results are re-checked with [`body_names_parent`].
@@ -599,8 +557,9 @@ impl GqlIssue {
     }
 }
 
-/// Build a parent's [`FeatureLink`] from the [`FEATURE_LINK_QUERY`]
-/// response. Sub-issues win when the parent has any; otherwise children are
+/// Build a parent's [`FeatureLink`] from one parent's answer: its issue at
+/// `data.repository.issue` and its `Sub-task of #N` search at `data.search`
+/// (`featurebatch.rs` reshapes a batch's answer so). Sub-issues win when the parent has any; otherwise children are
 /// the search hits whose body names the parent. `None` when the JSON can't be
 /// read, the parent is missing, or it has no subtasks (it isn't a feature).
 pub fn feature_link_from_json(bytes: &[u8]) -> Option<FeatureLink> {
@@ -1007,29 +966,21 @@ mod tests {
     }
 
     #[test]
-    fn feature_parents_have_sub_issues_or_are_decomposed() {
+    fn feature_parents_have_sub_issues_or_are_decomposed_open_and_closed_apart() {
+        use super::super::featurebatch::FeatureParents;
         let json = br#"{"data":{"repository":{"issues":{"nodes":[
             {"number":346,"subIssuesSummary":{"total":6},"labels":{"nodes":[{"name":"enhancement"}]}},
             {"number":12,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"decomposed"}]}},
             {"number":9,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"bug"}]}},
-            {"number":5}
-        ]}}}}"#;
-        assert_eq!(feature_parents_from_json(json), vec![12, 346]);
-        assert!(feature_parents_from_json(b"oops").is_empty());
-        assert!(feature_parents_from_json(br#"{"errors":[]}"#).is_empty());
-    }
-
-    #[test]
-    fn closed_feature_parents_are_read_apart_from_the_open_ones() {
-        let json = br#"{"data":{"repository":{
-            "issues":{"nodes":[{"number":346,"subIssuesSummary":{"total":6}}]},
+            {"number":5}]},
             "closed":{"nodes":[
                 {"number":401,"subIssuesSummary":{"total":3}},
-                {"number":7,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"bug"}]}}
-            ]}}}}"#;
-        assert_eq!(feature_parents_from_json(json), vec![346]);
-        assert_eq!(closed_feature_parents_from_json(json), vec![401]);
+                {"number":7,"subIssuesSummary":{"total":0},"labels":{"nodes":[{"name":"bug"}]}}]}}}}"#;
+        let fp = FeatureParents::from_json(json).unwrap();
+        assert_eq!(fp.open.iter().map(|p| p.number).collect::<Vec<_>>(), vec![12, 346]);
+        assert_eq!(fp.closed.iter().map(|p| p.number).collect::<Vec<_>>(), vec![401]);
         assert!(FEATURE_PARENTS_QUERY.contains("closed:issues(states:CLOSED"));
+        assert!(FEATURE_PARENTS_QUERY.contains("rateLimit{remaining resetAt}") && FEATURE_PARENTS_QUERY.matches("updatedAt").count() == 2);
     }
 
     #[test]

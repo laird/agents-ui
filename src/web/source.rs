@@ -176,8 +176,9 @@ impl ActivitySource for Nothing {
     fn attach(&self, _: &ServerTransport, _: &mut VillageSnapshot) {}
 }
 
-/// GitHub issues, through `gh`. Feature links are cached per parent, so each
-/// costs at most one `gh` round trip per refresh.
+/// GitHub issues, through `gh`. Feature links are read a batch of parents at
+/// a time and cached (#611), so a refresh costs a round trip or two however
+/// many parents there are.
 pub struct GitHubIssues {
     links: crate::github::FeatureLinks,
     /// One summary per repo, refreshed every 90 s at most (#498).
@@ -209,13 +210,7 @@ impl IssueTracker for GitHubIssues {
         })
     }
     fn features<'a>(&'a self, transport: &'a ServerTransport, repo: &'a Path) -> BoxFuture<'a, Vec<FeatureLink>> {
-        Box::pin(async move {
-            let (open, closed) = crate::github::fetch_feature_parents(transport, repo).await;
-            let mut links = self.links.get(transport, repo, &open).await;
-            let ended = self.links.get(transport, repo, &closed).await.into_iter().map(|l| FeatureLink { closed: true, ..l });
-            links.extend(ended);
-            links
-        })
+        Box::pin(self.links.features(transport, repo))
     }
     fn merge_comments<'a>(&'a self, transport: &'a ServerTransport, repo: &'a Path) -> BoxFuture<'a, Vec<(u32, String, String)>> {
         Box::pin(async move { crate::github::fetch_merge_comments(transport, repo).await.unwrap_or_default() })
