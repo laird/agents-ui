@@ -7,7 +7,7 @@ import { registerDialogPart } from './registry.js';
 import { canWrite } from './readonly.js';
 import { decideAnswerWords, decideGroup, decideUrl } from './decidewords.js';
 
-async function sendDecision(project, n, action, comment) {
+export async function sendDecision(project, n, action, comment) {
   try {
     const res = await fetch(decideUrl(project, n), { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(comment ? { action, comment } : { action }) });

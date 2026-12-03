@@ -4,6 +4,7 @@
 //! tests that serve it stay in `server.rs`.
 
 mod almanac;
+mod boardblocked;
 mod controls;
 mod coins;
 mod core;
