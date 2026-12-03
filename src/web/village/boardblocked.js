@@ -39,8 +39,10 @@ function blockedRow(li, project, manager, note, acts) {
 let blockedToken = 0;
 
 registerDialogPart(info => {
+  // Every dialog moves the token, so a late answer can't decorate a later list.
+  const mine = ++blockedToken;
   if (!info.decide) return;
-  const project = info.decide, mine = ++blockedToken;
+  const project = info.decide;
   canWrite().then(writable => {
     if (!writable || mine !== blockedToken) return;
     const v = (state.scenes[project] || {}).v, manager = v && v.manager && v.manager.role;
