@@ -341,6 +341,21 @@ pub struct Workstream {
     /// The branch it works on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
+    /// Open requests for a person (#620): a counted flag on the house,
+    /// whatever its state. `question` is the one the village can answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending: Option<Pending>,
+}
+
+/// How many requests a house has open for a person, what they are, and
+/// where they are listed (#620). A count of 0 is no flag.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Pending {
+    pub count: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -665,8 +680,15 @@ fn helper(a: &Agent) -> Subagent {
 fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
     let found = ws.task.as_deref().and_then(|t| tasks.get(t.trim_start_matches('#')).or_else(|| tasks.get(t)));
     let helper_waiting = ws.helpers.iter().any(|h| h.state == AgentState::Waiting);
+    let pending = ws.pending.clone().filter(|p| p.count > 0);
+    // Nobody in it (#620): a unit that outlives its agents, still on the map.
+    let empty = ws.agents.is_empty() && ws.helpers.is_empty();
     let mut status = match ws.state {
         Some(s) => s.status(),
+        // With requests open it waits on a person; otherwise it is simply there.
+        None if empty && ws.question.is_none() => {
+            if pending.is_some() { HouseStatus::Blocked } else { HouseStatus::Idle }
+        }
         None => {
             let derived = crew_status(&ws.agents.iter().map(|a| a.state.status()).collect::<Vec<_>>());
             // A crew with helpers running is busy, whatever its own sessions show.
@@ -692,6 +714,7 @@ fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
         (None, _, None) => HouseKind::Cottage,
     };
     let crew: Vec<String> = ws.agents.iter().map(|a| a.name.clone()).collect();
+    let quiet = empty && ws.question.is_none() && pending.is_none() && matches!(status, HouseStatus::Idle | HouseStatus::Done | HouseStatus::Stopped);
     // The crew member nearest the top of its context window speaks for the house.
     let fullest = ws.agents.iter().filter(|a| a.context_pct.is_some()).max_by_key(|a| a.context_pct);
     let mut links = ws.links.clone();
@@ -706,7 +729,10 @@ fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
         issue: ws.task.as_deref().map(task_number),
         issue_title: ws.title.clone().or_else(|| found.map(|t| t.title.clone())),
         priority: found.and_then(|t| priority(&t.priority)),
-        crew: if crew.is_empty() { vec![ws.name.clone()] } else { crew },
+        // A quiet house has no crew to draw: nobody at its door (#620).
+        quiet,
+        crew: if crew.is_empty() && !quiet { vec![ws.name.clone()] } else { crew },
+        pending,
         subagents: ws.helpers.iter().map(helper).collect(),
         action: if status == HouseStatus::Working { ws.action } else { None },
         links,
@@ -1343,6 +1369,41 @@ mod tests {
         assert_eq!(v.manager.limit.as_ref().and_then(|l| l.resets.as_deref()), Some("7pm"));
         let json = serde_json::to_value(&v.houses).unwrap();
         assert_eq!(json.as_array().unwrap().iter().filter(|h| h.get("limit").is_some()).count(), 1, "absent when there is none");
+    }
+
+    #[test]
+    fn a_unit_with_nobody_in_it_is_a_quiet_house_and_pending_requests_fly_a_counted_flag() {
+        let json = r#"{"project":"firm","workstreams":[
+          {"id":"acme","name":"Acme engagement","agents":[]},
+          {"id":"globex","name":"Globex","state":"idle"},
+          {"id":"initech","agents":[],"pending":{"count":3,"label":"guidance","url":"https://x/waiting?unit=initech"}},
+          {"id":"hooli","agents":[{"name":"w1","state":"working"},{"name":"w2","state":"working"}],"pending":{"count":2,"label":"guidance"}},
+          {"id":"umbrella","agents":[{"name":"w3","state":"idle"}],"pending":{"count":0}}
+        ]}"#;
+        let v = to_village(&parse_reports(json).unwrap()[0]).village;
+        let house = |id: &str| v.houses.iter().find(|h| h.id == id).unwrap();
+        // Nobody in it: idle, quiet, no crew, no flag.
+        let acme = house("acme");
+        assert_eq!((acme.status, acme.quiet, acme.crew.len(), acme.pending.is_some()), (HouseStatus::Idle, true, 0, false));
+        assert_eq!(acme.role, "Acme engagement");
+        assert!(house("globex").quiet, "an explicit idle with no agents is quiet too");
+        // Open requests and nobody in: the waiting look plus the number.
+        let initech = house("initech");
+        assert_eq!((initech.status, initech.quiet), (HouseStatus::Blocked, false));
+        assert_eq!(initech.pending, Some(Pending { count: 3, label: Some("guidance".into()), url: Some("https://x/waiting?unit=initech".into()) }));
+        // Open requests and workers at it: both the flag and the work.
+        let hooli = house("hooli");
+        assert_eq!((hooli.status, hooli.quiet, hooli.pending.as_ref().map(|p| p.count)), (HouseStatus::Working, false, Some(2)));
+        // A count of 0 is no flag, and a house with its crew is not quiet.
+        let umbrella = house("umbrella");
+        assert_eq!((umbrella.status, umbrella.quiet, umbrella.pending.is_some()), (HouseStatus::Idle, false, false));
+        let houses = serde_json::to_value(&v.houses).unwrap();
+        assert_eq!(houses.as_array().unwrap().iter().filter(|h| h.get("quiet").is_some()).count(), 2, "absent unless quiet");
+        // A report of the village says the same again.
+        let reading = crate::web::source::Reading { village: v.clone(), issues: vec![] };
+        let again = to_village(&crate::web::report::to_report(&reading)).village;
+        assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.quiet), Some(true));
+        assert_eq!(again.houses.iter().find(|h| h.id == "initech").and_then(|h| h.pending.as_ref()).map(|p| p.count), Some(3));
     }
 
     #[test]

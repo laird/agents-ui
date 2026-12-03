@@ -22,6 +22,7 @@ mod lifecycle;
 mod namesign;
 mod newissue;
 mod overview;
+mod pending;
 mod notify;
 mod proposals;
 mod screensaver;

@@ -90,10 +90,11 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `title`: shown instead of the task's title.
 - `branch`: the branch the workstream works on. The house's dialog is titled by worktree and branch, and links a compare against the integration branch.
 - `kind`: the building to draw when no task labels decide it. One of `cottage`, `security`, `tests`, `bug`, `perf`, `feature`, `refactor`, `docs`, `chores`, `research`, `workshop`.
-- `state`: the house's state. Set it when the framework knows better than its agents do (a Temporal workflow that is retrying, for example). By default the crew decides: anyone waiting wins, then any work at all, and a running helper makes an idle house busy.
+- `state`: the house's state. Set it when the framework knows better than its agents do (a Temporal workflow that is retrying, for example). By default the crew decides: anyone waiting wins, then any work at all, and a running helper makes an idle house busy. A workstream with no `agents` and no `helpers` is a **quiet house**: a unit that outlives its agents (an engagement, a project, a tenant) is still drawn, with nobody at its door, no smoke and no "!". Its state is `idle` unless the workstream sets one, or `waiting` when it has `pending` requests. When agents appear it comes to life as any other house.
 - `action`: what the house is doing now (see below).
 - `agents`, `helpers`: lists of agents.
 - `question`, `answer_url`: a structured question the house's agent is waiting on (`{prompt, kind: menu | yes_no, options: [{key, label}], selected}`) and where to POST `{prompt, option}` to answer it. The dialog shows one button per option. Built-in tmux swarms fill these in; an outside adapter may too, if it serves the answer endpoint itself.
+- `pending`: requests open for a person, `{count, label, url}`, e.g. `{"count": 3, "label": "guidance", "url": "https://.../waiting?unit=acme"}`. The house flies a flag with the count, whatever its state: workers can keep going while requests wait. Its dialog says "3 open requests: guidance" and links `url`. A `count` of 0, or no `pending`, is no flag. `question` stays the one prompt the village can answer; `pending` is the tally.
 - `links`: where to drill in, each `{label, url}`: the agent's session, the run in its platform's UI, a CI job. Shown as buttons when the house is selected, before the task's own link.
 
 **Agent**

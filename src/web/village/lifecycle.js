@@ -10,6 +10,7 @@ import { px } from './art2x.js';
 import { cobwebs, pennant, puffs } from './sprites/houses.js';
 import { ICONS, badge, badgeSize, bubble, tether, zzz } from './scenery.js';
 import { dent, glint, ribbon, roped } from './crates.js';
+import { pendingLink, pendingWords } from './pendingwords.js';
 import { restOf } from './rest.js';
 import { QUIET_ACTIONS, actionSign, drawAction, person, wander } from './people.js';
 import { landedTokenWords } from './landedtokens.js';
@@ -129,7 +130,8 @@ registerLayer({ z: 70, draw(c, scene, t) {
       px(g, 4, 0, 28, 2, 'rgba(32,34,60,.35)'); px(g, 4, 44, 28, 2, 'rgba(32,34,60,.35)');
     });
     const away = state.porters.some(p => p.seed === h.id && t >= p.t0 && at.get(p));
-    if (!away) {
+    // A quiet house (#620) has nobody in it: no one at the door, asleep or awake.
+    if (!away && !h.quiet) {
       // Just finished: standing at the door under a ✓. Otherwise idle: sitting on the doorstep, asleep.
       if (rest === 'fresh') person(c, lot.x + 4, lot.y + 8, h.id, 'stand', { status: st });
       if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep' }); sleepers.push([lot.x + 10, lot.y - 4, i * 700]); }
@@ -281,8 +283,8 @@ registerHit({ kind: 'house', dialog(o, sc) {
     meta: [`${runtime ? 'Workstream' : 'Worktree'}: ${h.id}`, h.branch ? `Branch: ${h.branch}` : null, `Agent: ${h.role}`,
       `Status: ${h.status}${h.action && h.action !== h.status ? ' · ' + h.action : ''}${h.priority ? ' · ' + h.priority : ''}`,
       since ? `${h.status.charAt(0).toUpperCase() + h.status.slice(1)} since ${since}` : null, limitWords(h), contextWords(h), ...tokenWords(h),
-      `Crew: ${h.crew.join(', ') || '—'}`, ...(h.subagents || []).map(sa => `${runtime ? 'Agent' : 'Sub-agent'}: ${subWords(sa, v)}`)],
-    links: withAttach(v, h, [...(h.links || []), issue, ...(runtime ? [] : branchLinks(repo, h.branch, h.links, br)), compare]), house: h,
+      `Crew: ${h.crew.join(', ') || '—'}`, pendingWords(h), ...(h.subagents || []).map(sa => `${runtime ? 'Agent' : 'Sub-agent'}: ${subWords(sa, v)}`)],
+    links: withAttach(v, h, [...(h.links || []), issue, pendingLink(h), ...(runtime ? [] : branchLinks(repo, h.branch, h.links, br)), compare]), house: h,
     chat: sessionOf(h) ? { role: h.role, name: houseName(v, h) } : null,
     // Worker controls (#506, controls.js): the server says which it can run.
     controls: runtime ? null : { project: v.project, role: h.role, name: houseName(v, h), issue: h.issue || null, house: h.id } };

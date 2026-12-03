@@ -106,6 +106,7 @@ fn workstream(h: &House, task_url: Option<&str>) -> Workstream {
         question: h.question.clone(),
         answer_url: h.answer_url.clone(),
         branch: h.branch.clone(),
+        pending: h.pending.clone(),
     }
 }
 

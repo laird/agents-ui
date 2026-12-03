@@ -194,6 +194,14 @@ pub struct House {
     /// (`usage.rs`, #514). None when they can't be read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tokens: Option<super::usage::HouseTokens>,
+    /// Requests open for a person (#620): a flag with their count. Never a
+    /// count of 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending: Option<super::framework::Pending>,
+    /// Nobody lives in it right now (#620): drawn, but no one at its door,
+    /// no smoke, no sleeper.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quiet: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
