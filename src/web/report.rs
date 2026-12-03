@@ -51,6 +51,7 @@ pub fn rebase(report: &mut Report, origin: &str) {
     for ws in report.coordinator.iter_mut().chain(report.workstreams.iter_mut()) {
         ws.links.iter_mut().for_each(|l| fix(&mut l.url));
         ws.answer_url.iter_mut().for_each(fix);
+        ws.pending.iter_mut().filter_map(|p| p.url.as_mut()).for_each(fix);
     }
     report.tasks.iter_mut().filter_map(|t| t.url.as_mut()).for_each(fix);
 }
@@ -365,5 +366,10 @@ mod tests {
         assert_eq!(house.answer_url.as_deref(), Some("http://host:7914/api/swarms/orchard/agents/worker-1/answer"));
         let task = report.tasks.iter().find(|t| t.id == "12").unwrap();
         assert_eq!(task.url.as_deref(), Some("https://tracker.example.com/12"), "absolute links are left alone");
+        // Where a house's open requests are listed (#620) too.
+        let mut report = to_report(&readings(GATED)[0]);
+        report.workstreams[0].pending = Some(crate::web::framework::Pending { count: 2, url: Some("/waiting?unit=1".into()), ..Default::default() });
+        rebase(&mut report, "http://host:7914");
+        assert_eq!(report.workstreams[0].pending.as_ref().and_then(|p| p.url.as_deref()), Some("http://host:7914/waiting?unit=1"));
     }
 }
