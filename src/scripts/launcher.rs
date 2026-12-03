@@ -432,6 +432,8 @@ mod tests {
 
     #[test]
     fn script_search_paths_includes_home_subdirs() {
+        // The paths read CLAUDE_CONFIG_DIR, which its neighbours set: hold the lock (#617's gate).
+        let _guard = env_lock();
         let paths = script_search_paths();
         if let Some(home) = dirs::home_dir() {
             assert!(
