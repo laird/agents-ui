@@ -137,9 +137,15 @@ agents-tui handler install            # --dry-run shows what it would do
   The pane opens in Ghostty when it is installed, else Terminal.
 
 The handler runs `agents-tui open <url>`, which refuses a host that is not
-this machine, a tailnet peer or a saved herdr machine, and attaches with
-`herdr agent attach <pane>` (over `ssh -t` for another host). Without a
-handler, the page opens the web terminal instead.
+this machine, a tailnet peer or a saved herdr machine, and opens herdr on
+the swarm: `herdr` for this machine, `herdr --remote <host>` for another
+(#617). A tmux pane attaches with `tmux attach` (over `ssh -t` for another
+host). Without a handler, the page opens the web terminal instead.
+
+If the registration is left pointing at a deleted `.desktop` file, the
+browser reports an app it can't find. agents-tui puts the file back the
+next time it starts (the TUI or `--headless`), or run `agents-tui handler
+install` again.
 
 **iOS** has no handler: the link opens the web terminal until you choose an
 SSH app under it. **Blink** runs `ssh -t <host> herdr agent attach <pane>`

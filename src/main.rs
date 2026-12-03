@@ -516,6 +516,9 @@ async fn main() -> Result<()> {
         })
         .with_ansi(false)
         .init();
+    if let Some(note) = handler::repair_registration() {
+        tracing::info!("{note}");
+    }
 
     let mut terminal = tui::init()?;
 
@@ -586,6 +589,9 @@ async fn run_headless(cli: &CliOptions) -> Result<()> {
         .with_writer(std::io::stderr)
         .with_ansi(false)
         .init();
+    if let Some(note) = handler::repair_registration() {
+        tracing::info!("{note}");
+    }
 
     let port = cli.web_port.unwrap_or(web::server::DEFAULT_PORT);
     let shared = web::new_shared_state();

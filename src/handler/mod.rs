@@ -14,11 +14,14 @@
 //! `herdr agent focus` moves a single, server-wide "last focused" pointer
 //! shared by every attached client -- confirmed live against a running
 //! herdr 0.9.5 server (see the finding on laird/agents-ui#576), not scoped
-//! to the caller. `open` never calls it: both the local and the remote
-//! branch instead open a fresh terminal attached to just the target pane
-//! (`herdr agent attach`, or the same direct SSH exec its tmux branch
-//! already used), so a click here can never move a client someone else is
-//! looking at.
+//! to the caller. `open` never calls it: it opens a fresh terminal running
+//! herdr on the swarm's machine (`herdr`, or `herdr --remote`, #617), or
+//! attached to a tmux pane, so a click here can never move a client someone
+//! else is looking at.
+//!
+//! A registration whose `.desktop` file has gone (the browser then reports
+//! an app it can't find, #617) is put back at startup:
+//! [`repair_registration`].
 
 mod host;
 mod install;
@@ -64,6 +67,24 @@ fn open(link: &url::AttachUrl) -> Result<(), String> {
         return macos::spawn(&p.program, &p.args, find_on_path, dirs::home_dir().as_deref());
     }
     terminal::spawn(&p.program, &p.args, on_path, std::env::var("TERMINAL").ok().as_deref())
+}
+
+/// At startup (the TUI and `--headless`): on Linux, put back the `.desktop`
+/// file of an `agents-ui://` registration whose file has gone, so the
+/// village's "Open in herdr" works again (#617). Returns a line to log when
+/// it repaired something or failed to; `None` when there was nothing to do.
+pub fn repair_registration() -> Option<String> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let mimeapps = std::fs::read_to_string(dirs::config_dir()?.join("mimeapps.list")).ok()?;
+    let data_local_dir = dirs::data_local_dir()?;
+    let exe = std::env::current_exe().ok()?;
+    match install::repair(&exe, &data_local_dir, &mimeapps) {
+        Ok(true) => Some(format!("restored {} for agents-ui:// links", install::desktop_file_path(&data_local_dir).display())),
+        Ok(false) => None,
+        Err(e) => Some(format!("could not restore the agents-ui:// handler: {e}")),
+    }
 }
 
 /// `agents-tui handler install [--dry-run]`: run it, print to `out`, and

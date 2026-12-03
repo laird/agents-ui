@@ -122,9 +122,9 @@ mod tests {
 
     #[test]
     fn portable_launcher_uses_a_double_dash() {
-        let (program, args) = Launcher::Portable("omarchy-launch-terminal".to_string()).command_for("herdr", &["agent".into(), "attach".into(), "w1:p1".into()]);
+        let (program, args) = Launcher::Portable("omarchy-launch-terminal".to_string()).command_for("herdr", &["--remote".into(), "nuc-1".into()]);
         assert_eq!(program, "omarchy-launch-terminal");
-        assert_eq!(args, vec!["--", "herdr", "agent", "attach", "w1:p1"]);
+        assert_eq!(args, vec!["--", "herdr", "--remote", "nuc-1"]);
     }
 
     #[test]
