@@ -2223,8 +2223,9 @@ mod tests {
     async fn session_pane_is_the_primary_input_surface() {
         let body = INDEX_HTML;
 
-        // The pane takes focus on entry, not the text field.
-        assert!(body.contains("t.focus({ preventScroll: true })"));
+        // The pane takes focus on entry, not the text field. (Its keyboard is
+        // the hidden sink inside it since #618.)
+        assert!(body.contains("sink.focus({ preventScroll: true })"));
         assert!(
             !body.contains("if (inp && document.activeElement !== inp) inp.focus();"),
             "entering the session view must not focus the line field"
@@ -2245,6 +2246,33 @@ mod tests {
 
         // The on-screen key buttons stay -- they are the touch/accessible path.
         assert!(body.contains("class=\"key-btn\""));
+    }
+
+    /// #618: on Omarchy (fcitx5) nothing could be typed into the pane. An input
+    /// method, a compose or dead key, or a phone keyboard delivers its text only
+    /// to an editable element, so the pane's keyboard is a hidden textarea that
+    /// sends what lands in it, and an IME's keydown is left to the IME.
+    #[tokio::test]
+    async fn session_pane_takes_text_from_an_input_method() {
+        let body = INDEX_HTML;
+        // The keyboard is an editable sink, not the focusable <div>.
+        assert!(body.contains("class=\"pane-input-sink\" id=\"pane-input\""));
+        assert!(!body.contains("id=\"terminal-output\" tabindex"), "the display div must not take the keyboard");
+        // Text arrives through input and compositionend, not only keydown.
+        assert!(body.contains("oninput=\"onPaneInput(event)\""));
+        assert!(body.contains("oncompositionend=\"onPaneCompositionEnd(event)\""));
+        assert!(body.contains("if (e.isComposing) return;"));
+        // The keydown an input method owns is not swallowed as a literal key.
+        assert!(body.contains("if (isImeKey(e)) return;"));
+        assert!(body.contains("e.key === 'Process'"));
+        // A click on the pane gives the sink the keyboard.
+        assert!(body.contains("onclick=\"onPaneClick()\""));
+        // Ctrl+Shift+V stays the browser's paste, and a paste is split to fit
+        // the server's caps.
+        assert!(body.contains("e.ctrlKey && !e.shiftKey"));
+        assert!(body.contains("MAX_BATCH_TEXT_BYTES = 4096"));
+        assert_eq!(MAX_BATCH_TEXT_BYTES, 4096, "the page's copy of the cap must match");
+        assert!(body.contains("splice(0, batchLength(inputQueue.items))"));
     }
 
     /// Regression guard from issue #345's notes: pane updates must keep being

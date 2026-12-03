@@ -492,6 +492,7 @@
     }
 
     .terminal-wrap {
+      position: relative;
       background: #0a0c10;
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -572,9 +573,26 @@
        live label in the toolbar. Anything subtler and the page goes back to
        looking like the field below is where you are meant to type. (The caret
        inside the pane is the real tmux cursor, drawn by ansiToHtml.) */
-    .terminal-output:focus {
+    .terminal-wrap:focus-within .terminal-output {
       outline: 2px solid var(--accent);
       outline-offset: -2px;
+    }
+    /* What actually holds the keyboard while the pane looks focused (#618): a
+       text field the user never sees. An input method (fcitx5 on Omarchy), a
+       compose or dead key, or a phone keyboard only delivers its text to an
+       editable element, so a focusable <div> on its own receives none of it. */
+    .pane-input-sink {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      resize: none;
+      overflow: hidden;
+      pointer-events: none;
     }
     .terminal-wrap:focus-within {
       border-color: var(--accent);
@@ -1466,7 +1484,23 @@
     // scrambled. Here input is appended in order and exactly one request is in
     // flight at a time, so the pane sees what was actually typed.
     const MAX_BATCH_ITEMS = 64;   // matches the server's cap
+    const MAX_BATCH_TEXT_BYTES = 4096;   // matches the server's cap
     const MAX_MERGED_TEXT = 256;
+
+    // How many queued items fit in one request under both of the server's
+    // caps. A paste (#618) is split into MAX_MERGED_TEXT pieces as it is
+    // queued, so each piece is far under the byte cap and at least one fits.
+    function batchLength(items) {
+      let n = 0, bytes = 0;
+      while (n < items.length && n < MAX_BATCH_ITEMS) {
+        const it = items[n];
+        const b = it.type === 'text' ? new TextEncoder().encode(it.text).length : 0;
+        if (n > 0 && bytes + b > MAX_BATCH_TEXT_BYTES) break;
+        bytes += b;
+        n++;
+      }
+      return n;
+    }
     const inputQueue = { items: [], inFlight: false, scheduled: false };
 
     function queueInput(item) {
@@ -1501,7 +1535,7 @@
       const project = state.project, agent = state.agent;
       if (!project || !agent) { inputQueue.items.length = 0; return; }
 
-      const batch = inputQueue.items.splice(0, MAX_BATCH_ITEMS);
+      const batch = inputQueue.items.splice(0, batchLength(inputQueue.items));
       inputQueue.inFlight = true;
       try {
         await sendKeysBatch(project, agent, batch);
@@ -1530,7 +1564,9 @@
     // Map a browser KeyboardEvent to a tmux key name. Returns null for keys
     // that should be left to the browser.
     function browserKeyToTmux(e) {
-      if (e.ctrlKey && /^[a-z]$/i.test(e.key)) return 'C-' + e.key.toLowerCase();
+      // Ctrl+Shift+V / Ctrl+Shift+C stay the browser's paste and copy; a paste
+      // then reaches the agent through the sink's input event.
+      if (e.ctrlKey && !e.shiftKey && /^[a-z]$/i.test(e.key)) return 'C-' + e.key.toLowerCase();
       switch (e.key) {
         case 'ArrowUp':    return 'Up';
         case 'ArrowDown':  return 'Down';
@@ -1575,6 +1611,9 @@
       if (state.readOnly) return;
       // Leave browser/OS shortcuts alone.
       if (e.metaKey) return;
+      // An input method is composing (fcitx5, a compose or dead key): the key
+      // is its, and the text it produces arrives as an input event (#618).
+      if (isImeKey(e)) return;
 
       const key = browserKeyToTmux(e);
       if (key) {
@@ -1588,6 +1627,46 @@
         e.preventDefault();
         typeLiteral(e.key);
       }
+    }
+
+    // True for a keydown an input method owns: what it types arrives later, as
+    // an input or compositionend event on the sink, never as this keydown.
+    function isImeKey(e) {
+      return e.isComposing || e.keyCode === 229 ||
+        e.key === 'Process' || e.key === 'Unidentified' || e.key === 'Dead';
+    }
+
+    // Text that reached the sink without a plain keydown (an input method,
+    // a compose sequence, a phone keyboard, a paste) goes to the agent as
+    // typed text. Reading the value and clearing it makes the input and
+    // compositionend paths safe to both fire: the second finds nothing.
+    function takePaneText(sink) {
+      const text = sink.value;
+      sink.value = '';
+      if (!text || state.readOnly) return;
+      // Code points, not UTF-16 units, so a piece never splits a surrogate pair.
+      const chars = Array.from(text);
+      for (let i = 0; i < chars.length; i += MAX_MERGED_TEXT) {
+        typeLiteral(chars.slice(i, i + MAX_MERGED_TEXT).join(''));
+      }
+    }
+
+    function onPaneInput(e) {
+      if (e.isComposing) return;   // compositionend sends the finished text
+      takePaneText(e.target);
+    }
+
+    function onPaneCompositionEnd(e) {
+      takePaneText(e.target);
+    }
+
+    // A click on the pane hands the keyboard to the sink -- unless it ended a
+    // text selection, which focusing would throw away.
+    function onPaneClick() {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const sink = document.getElementById('pane-input');
+      if (sink) sink.focus({ preventScroll: true });
     }
 
     // ── Renderers ──────────────────────────────────────────────────────────────
@@ -1821,11 +1900,17 @@
             '<span class="pane-focus-state" id="pane-focus-label">' + (state.readOnly ? 'read-only: viewing only' : 'click to type here') + '</span>' +
             '<button onclick="refreshSessionPane()" aria-label="Refresh pane">↺ Refresh</button>' +
           '</div>' +
-          '<div class="terminal-output" id="terminal-output" tabindex="0" ' +
-               'role="application" aria-label="' + (state.readOnly ? 'Agent pane, view only.' : 'Agent pane. Type here to send keys straight to the agent.') + '" ' +
-               'onkeydown="onTerminalKeyDown(event)" ' +
-               'onfocus="setPaneFocusLabel(true)" onblur="setPaneFocusLabel(false)">' +
+          '<div class="terminal-output" id="terminal-output" ' +
+               'role="log" aria-label="Agent pane" onclick="onPaneClick()">' +
                ansiToHtml(s.paneContent, paneCursorTarget(s.paneContent, s.cursor)) + '</div>' +
+          '<textarea class="pane-input-sink" id="pane-input" rows="1" tabindex="0" ' +
+                   'aria-label="' + (state.readOnly ? 'Agent pane, view only.' : 'Agent pane. Type here to send keys straight to the agent.') + '" ' +
+                   (state.readOnly ? 'readonly ' : '') +
+                   'onkeydown="onTerminalKeyDown(event)" oninput="onPaneInput(event)" ' +
+                   'oncompositionend="onPaneCompositionEnd(event)" ' +
+                   'onfocus="setPaneFocusLabel(true)" onblur="setPaneFocusLabel(false)" ' +
+                   'autocomplete="off" autocorrect="off" autocapitalize="off" ' +
+                   'spellcheck="false"></textarea>' +
         '</div>' +
 
         (state.readOnly ? '' :
@@ -1974,10 +2059,11 @@
         // that the pane is typable. preventScroll keeps focus from fighting the
         // scroll-to-bottom that follows.
         const t = document.getElementById('terminal-output');
-        if (t) {
-          if (document.activeElement !== t) t.focus({ preventScroll: true });
-          t.scrollTop = t.scrollHeight;
-          setPaneFocusLabel(document.activeElement === t);
+        const sink = document.getElementById('pane-input');
+        if (t) t.scrollTop = t.scrollHeight;
+        if (sink) {
+          if (document.activeElement !== sink) sink.focus({ preventScroll: true });
+          setPaneFocusLabel(document.activeElement === sink);
         }
         return;
       }
@@ -2230,7 +2316,7 @@
         // Hand the keyboard back to the pane: the composer is the occasional
         // path, so leaving focus in it would quietly undo the whole point of
         // making the pane primary.
-        const pane = document.getElementById('terminal-output');
+        const pane = document.getElementById('pane-input');
         if (pane) { pane.focus({ preventScroll: true }); setPaneFocusLabel(true); }
         else inp.focus();
       }
