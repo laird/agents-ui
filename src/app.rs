@@ -2361,28 +2361,8 @@ impl App {
         if let Some(idx) = self.confirm_resume {
             match key.code {
                 KeyCode::Char('y') | KeyCode::Char('Y') => {
-                    if idx < self.swarms.len() {
-                        let repo_path = self.swarms[idx].repo_path.clone();
-                        let agent_type = self.swarms[idx].agent_type.clone();
-                        let project = self.swarms[idx].project_name.clone();
-                        self.set_status(format!("Resuming {project}..."));
-                        match self.adapter.resume(&repo_path, &agent_type).await {
-                            Ok((swarm, notes)) => {
-                                self.swarms[idx] = swarm;
-                                self.start_all_pane_watchers();
-                                self.set_status(format!(
-                                    "Resumed {project}: {}",
-                                    if notes.is_empty() {
-                                        "no agents to seed".to_string()
-                                    } else {
-                                        notes.join("; ")
-                                    }
-                                ));
-                            }
-                            Err(e) => {
-                                self.set_status(format!("Resume failed: {e:#}"));
-                            }
-                        }
+                    if let Some(line) = self.resume_swarm(idx).await {
+                        self.set_status(line);
                     }
                     self.confirm_resume = None;
                 }

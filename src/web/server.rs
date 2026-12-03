@@ -1137,7 +1137,6 @@ async fn api_resume_swarm_handler(
     State(state): State<WebServerState>,
 ) -> Result<Json<Value>, StatusCode> {
     use crate::adapter::claude::ClaudeAdapter;
-    use crate::adapter::traits::AgentRuntime;
     use crate::model::swarm::AgentType;
     use crate::transport::ServerTransport;
 
@@ -1175,12 +1174,17 @@ async fn api_resume_swarm_handler(
         return Err(StatusCode::BAD_REQUEST);
     }
 
+    // `autocoder-ctl resume` for a swarm autocoder has a manifest for (#586),
+    // else the TUI's own rebuild.
     tokio::spawn(async move {
-        let adapter = ClaudeAdapter::new(agent_type.clone(), ServerTransport::new(None));
-        match adapter.resume(&repo_path, &agent_type).await {
-            Ok((_swarm, notes)) => {
-                tracing::info!("Resumed swarm {project}: {}", notes.join("; "));
-            }
+        use crate::adapter::resume::{self, Resumed};
+        let transport = ServerTransport::new(None);
+        let script = resume::ctl_script(&transport, &repo_path, &resume::session_for(&repo_path, &agent_type));
+        let adapter = ClaudeAdapter::new(agent_type.clone(), transport);
+        match resume::resume(&adapter, script.as_deref(), &repo_path, &agent_type).await {
+            Ok(Resumed::Ctl(result)) if result.ok => tracing::info!("{}", resume::ctl_line(&project, &result)),
+            Ok(Resumed::Ctl(result)) => tracing::error!("{}", resume::ctl_line(&project, &result)),
+            Ok(Resumed::Rebuilt(_swarm, notes)) => tracing::info!("Resumed swarm {project}: {}", notes.join("; ")),
             Err(e) => tracing::error!("Failed to resume swarm {project}: {e:#}"),
         }
     });

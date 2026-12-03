@@ -3,8 +3,9 @@
 //! object its result contract promises (laird/agents `docs/autocoder-ctl.md`,
 //! `docs/autocoder-ctl/swarm.md`).
 //!
-//! An autocoder too old to have the verb (no `autocoder-ctl.sh`, or exit 3)
-//! is [`CtlRun::Unsupported`], and the caller falls back to the TUI's own
+//! An autocoder too old to have the verb (no `autocoder-ctl.sh`, exit 3, or
+//! exit 2 "unknown verb" from one whose verb list predates it, as 4.74's
+//! does for `resume`) is [`CtlRun::Unsupported`], and the caller falls back to the TUI's own
 //! launcher in `claude.rs`. A trust or consent prompt the verb found
 //! (`detail.prompts`) is shown to the user, never answered: its text is the
 //! pane's, so it is shown with control characters removed.
@@ -46,7 +47,8 @@ pub struct CtlResult {
 #[derive(Debug, Clone, PartialEq)]
 pub enum CtlRun {
     Done(CtlResult),
-    /// No `autocoder-ctl.sh`, or it answered exit 3 ("not implemented").
+    /// No `autocoder-ctl.sh`, or it answered exit 3 ("not implemented") or
+    /// exit 2 "unknown verb".
     Unsupported,
 }
 
@@ -58,6 +60,10 @@ pub fn parse_result(action: &str, stdout: &[u8], stderr: &[u8], exit: Option<i32
         crate::web::ctl::Answer::Result { ok, exit, detail } => (ok && exit == 0, Some(exit), detail),
         crate::web::ctl::Answer::Broken(why) => (false, exit, serde_json::Value::String(why)),
     };
+    // A usage error naming the verb itself: this autocoder's list predates it.
+    if exit == Some(2) && detail.as_str().is_some_and(|d| d.starts_with(&format!("unknown verb '{action}'"))) {
+        return CtlRun::Unsupported;
+    }
     let prompts = detail
         .get("prompts")
         .and_then(|p| p.as_array())
@@ -122,6 +128,11 @@ pub fn add_worker_args(repo: &Path, session: &str) -> Vec<String> {
 /// `stop-swarm --repo <repo>`.
 pub fn stop_swarm_args(repo: &Path) -> Vec<String> {
     ["stop-swarm", "--repo", &repo.to_string_lossy()].map(str::to_string).to_vec()
+}
+
+/// `resume --repo <repo> --session <session>` (laird/agents#457).
+pub fn resume_args(repo: &Path, session: &str) -> Vec<String> {
+    ["resume", "--repo", &repo.to_string_lossy(), "--session", session].map(str::to_string).to_vec()
 }
 
 /// Whether autocoder knows the swarm `session` in `repo`: its manifest
@@ -340,6 +351,12 @@ mod tests {
     fn exit_3_means_this_autocoder_lacks_the_verb() {
         let old = r#"{"ok": false, "action": "start", "target": null, "detail": "not implemented"}"#;
         assert_eq!(parse_result("start", old.as_bytes(), b"", Some(3)), CtlRun::Unsupported);
+        // An autocoder whose verb list predates it says so as a usage error.
+        let unknown = r#"{"ok":false,"action":"resume","target":null,"detail":"unknown verb 'resume'; verbs: start stop-swarm"}"#;
+        assert_eq!(parse_result("resume", unknown.as_bytes(), b"", Some(2)), CtlRun::Unsupported);
+        // Any other usage error is the verb's answer.
+        let bad = r#"{"ok":false,"action":"resume","target":null,"detail":"resume: --prompt-wait must be a whole number of seconds"}"#;
+        assert!(matches!(parse_result("resume", bad.as_bytes(), b"", Some(2)), CtlRun::Done(r) if !r.ok));
     }
 
     #[test]
@@ -377,6 +394,7 @@ mod tests {
         assert_eq!(start_args(repo, 1, &AgentType::Claude, true).len(), 6);
         assert_eq!(add_worker_args(repo, "claude-r"), ["add-worker", "1", "--repo", "/src/r", "--session", "claude-r"]);
         assert_eq!(stop_swarm_args(repo), ["stop-swarm", "--repo", "/src/r"]);
+        assert_eq!(resume_args(repo, "claude-r"), ["resume", "--repo", "/src/r", "--session", "claude-r"]);
     }
 
     #[test]

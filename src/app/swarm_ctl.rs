@@ -5,7 +5,8 @@
 //! it (an older autocoder, or none) is told to update it. Add-worker and stop keep
 //! the TUI's own code as the fallback: when this autocoder lacks the verb (no
 //! script, exit 3), on a remote host, and for a swarm autocoder has no
-//! manifest for (one the TUI launched itself).
+//! manifest for (one the TUI launched itself). Resume goes through
+//! `autocoder-ctl resume` the same way (#586, `crate::adapter::resume`).
 
 use std::path::{Path, PathBuf};
 
@@ -14,6 +15,7 @@ use anyhow::{anyhow, Result};
 use super::App;
 use crate::adapter::claude::ClaudeAdapter;
 use crate::adapter::ctl::{self, CtlResult, CtlRun};
+use crate::adapter::resume::{self, Resumed};
 use crate::adapter::traits::{AgentRuntime, SwarmConfig};
 use crate::event::Event;
 use crate::model::swarm::Swarm;
@@ -116,6 +118,47 @@ impl App {
             Err(e) => format!("Failed to add worker: {e}"),
         })
     }
+}
+
+impl App {
+    /// Resume the stopped swarm at `idx`. The status line to show now, or
+    /// `None` when `autocoder-ctl resume` runs in the background (it waits to
+    /// read the started panes for prompts); its outcome arrives as an
+    /// [`Event::Status`], and discovery finds the swarm again.
+    pub(super) async fn resume_swarm(&mut self, idx: usize) -> Option<String> {
+        let swarm = self.swarms.get(idx).cloned()?;
+        let (repo, agent_type, project) = (swarm.repo_path.clone(), swarm.agent_type.clone(), swarm.project_name.clone());
+        let session = resume::session_for(&repo, &agent_type);
+        if let Some(script) = resume::ctl_script(&self.transport, &repo, &session) {
+            self.set_status(format!("Resuming {project} with autocoder-ctl resume..."));
+            let (tx, transport) = (self.events.tx(), self.transport.clone());
+            tokio::spawn(async move {
+                let adapter = ClaudeAdapter::new(agent_type.clone(), transport);
+                let line = match resume::resume(&adapter, Some(&script), &repo, &agent_type).await {
+                    Ok(Resumed::Ctl(result)) => resume::ctl_line(&project, &result),
+                    Ok(Resumed::Rebuilt(_, notes)) => rebuilt_line(&project, &notes),
+                    Err(e) => format!("Resume failed: {e:#}"),
+                };
+                let _ = tx.send(Event::SwarmDiscovered);
+                let _ = tx.send(Event::Status(line));
+            });
+            return None;
+        }
+        self.set_status(format!("Resuming {project}..."));
+        Some(match self.adapter.resume(&repo, &agent_type).await {
+            Ok((swarm, notes)) => {
+                self.swarms[idx] = swarm;
+                self.start_all_pane_watchers();
+                rebuilt_line(&project, &notes)
+            }
+            Err(e) => format!("Resume failed: {e:#}"),
+        })
+    }
+}
+
+/// The status line after the TUI rebuilt a swarm itself.
+fn rebuilt_line(project: &str, notes: &[String]) -> String {
+    format!("Resumed {project}: {}", if notes.is_empty() { "no agents to seed".to_string() } else { notes.join("; ") })
 }
 
 /// "Added worker 4" from `detail.added` (and `started`, a paused one resumed).
