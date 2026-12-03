@@ -573,7 +573,7 @@
        live label in the toolbar. Anything subtler and the page goes back to
        looking like the field below is where you are meant to type. (The caret
        inside the pane is the real tmux cursor, drawn by ansiToHtml.) */
-    .terminal-wrap:focus-within .terminal-output {
+    .terminal-wrap:has(.pane-input-sink:focus) .terminal-output {
       outline: 2px solid var(--accent);
       outline-offset: -2px;
     }
@@ -590,6 +590,8 @@
       padding: 0;
       border: 0;
       opacity: 0;
+      /* 16px keeps iOS Safari from zooming the page when the field takes focus. */
+      font-size: 16px;
       resize: none;
       overflow: hidden;
       pointer-events: none;
@@ -1564,9 +1566,11 @@
     // Map a browser KeyboardEvent to a tmux key name. Returns null for keys
     // that should be left to the browser.
     function browserKeyToTmux(e) {
-      // Ctrl+Shift+V / Ctrl+Shift+C stay the browser's paste and copy; a paste
-      // then reaches the agent through the sink's input event.
-      if (e.ctrlKey && !e.shiftKey && /^[a-z]$/i.test(e.key)) return 'C-' + e.key.toLowerCase();
+      // Ctrl+Shift+V stays the browser's paste; the pasted text then reaches
+      // the agent through the sink's input event.
+      if (e.ctrlKey && /^[a-z]$/i.test(e.key) && !(e.shiftKey && /^v$/i.test(e.key))) {
+        return 'C-' + e.key.toLowerCase();
+      }
       switch (e.key) {
         case 'ArrowUp':    return 'Up';
         case 'ArrowDown':  return 'Down';
@@ -1632,7 +1636,12 @@
     // True for a keydown an input method owns: what it types arrives later, as
     // an input or compositionend event on the sink, never as this keydown.
     function isImeKey(e) {
-      return e.isComposing || e.keyCode === 229 ||
+      if (e.isComposing) return true;
+      // Keys a phone keyboard or input method reports under keyCode 229 but
+      // names plainly still go to the agent as keys: Backspace on an empty
+      // field makes no input event, and Enter would arrive as a bare newline.
+      if (['Enter', 'Backspace', 'Tab'].includes(e.key)) return false;
+      return e.keyCode === 229 ||
         e.key === 'Process' || e.key === 'Unidentified' || e.key === 'Dead';
     }
 
@@ -1901,7 +1910,7 @@
             '<button onclick="refreshSessionPane()" aria-label="Refresh pane">↺ Refresh</button>' +
           '</div>' +
           '<div class="terminal-output" id="terminal-output" ' +
-               'role="log" aria-label="Agent pane" onclick="onPaneClick()">' +
+               'aria-label="Agent pane" aria-live="off" onclick="onPaneClick()">' +
                ansiToHtml(s.paneContent, paneCursorTarget(s.paneContent, s.cursor)) + '</div>' +
           '<textarea class="pane-input-sink" id="pane-input" rows="1" tabindex="0" ' +
                    'aria-label="' + (state.readOnly ? 'Agent pane, view only.' : 'Agent pane. Type here to send keys straight to the agent.') + '" ' +

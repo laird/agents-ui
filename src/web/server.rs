@@ -2269,7 +2269,9 @@ mod tests {
         assert!(body.contains("onclick=\"onPaneClick()\""));
         // Ctrl+Shift+V stays the browser's paste, and a paste is split to fit
         // the server's caps.
-        assert!(body.contains("e.ctrlKey && !e.shiftKey"));
+        assert!(body.contains("!(e.shiftKey && /^v$/i.test(e.key))"));
+        // The pane is not a live region: it is rewritten on every frame.
+        assert!(body.contains("aria-live=\"off\""));
         assert!(body.contains("MAX_BATCH_TEXT_BYTES = 4096"));
         assert_eq!(MAX_BATCH_TEXT_BYTES, 4096, "the page's copy of the cap must match");
         assert!(body.contains("splice(0, batchLength(inputQueue.items))"));
