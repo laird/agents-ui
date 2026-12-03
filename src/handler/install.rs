@@ -58,15 +58,30 @@ pub fn install(
 }
 
 /// Whether `mimeapps.list` text names [`DESKTOP_FILE_NAME`] as a handler of
-/// `x-scheme-handler/agents-ui`, in any section (`[Default Applications]`,
-/// `[Added Associations]`). Pure, for [`needs_repair`].
+/// `x-scheme-handler/agents-ui` under `[Default Applications]` or `[Added
+/// Associations]` (not `[Removed Associations]`). Pure, for [`needs_repair`].
 pub fn registered_in(mimeapps: &str) -> bool {
+    let mut in_scope = false;
     mimeapps.lines().any(|line| {
-        line.trim()
-            .strip_prefix("x-scheme-handler/agents-ui")
-            .and_then(|rest| rest.trim_start().strip_prefix('='))
-            .is_some_and(|apps| apps.split(';').any(|a| a.trim() == DESKTOP_FILE_NAME))
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_scope = matches!(line, "[Default Applications]" | "[Added Associations]");
+            return false;
+        }
+        in_scope
+            && line
+                .strip_prefix("x-scheme-handler/agents-ui")
+                .and_then(|rest| rest.trim_start().strip_prefix('='))
+                .is_some_and(|apps| apps.split(';').any(|a| a.trim() == DESKTOP_FILE_NAME))
     })
+}
+
+/// A binary fit to be the handler: not a cargo build inside a checkout
+/// (`.../target/debug/agents-tui`, gone with its worktree) and not one
+/// replaced while it ran (Linux's ` (deleted)` suffix).
+pub fn installed_binary(exe: &Path) -> bool {
+    let text = exe.to_string_lossy();
+    !text.ends_with(" (deleted)") && !text.contains("/target/debug/") && !text.contains("/target/release/")
 }
 
 /// The registration made by [`install`] is still in `mimeapps.list` but its
@@ -91,7 +106,7 @@ pub fn needs_repair(mimeapps: &str, desktop_file: Option<&str>, exe_exists: impl
 pub fn repair(exe: &Path, data_local_dir: &Path, mimeapps: &str) -> Result<bool, String> {
     let path = desktop_file_path(data_local_dir);
     let current = std::fs::read_to_string(&path).ok();
-    if !needs_repair(mimeapps, current.as_deref(), |p| p.is_file()) {
+    if !installed_binary(exe) || !needs_repair(mimeapps, current.as_deref(), |p| p.is_file()) {
         return Ok(false);
     }
     let dir = path.parent().ok_or("no parent directory for the desktop file")?;
@@ -176,6 +191,16 @@ mod tests {
         assert!(!registered_in("[Default Applications]\nx-scheme-handler/agents-ui=other.desktop\n"));
         assert!(!registered_in("x-scheme-handler/agents-uix=agents-tui-open.desktop\n"));
         assert!(!registered_in(""));
+        assert!(!registered_in("[Removed Associations]\nx-scheme-handler/agents-ui=agents-tui-open.desktop\n"));
+        assert!(!registered_in("x-scheme-handler/agents-ui=agents-tui-open.desktop\n"), "outside any section");
+    }
+
+    #[test]
+    fn a_build_inside_a_checkout_is_not_installed_as_the_handler() {
+        assert!(installed_binary(Path::new("/home/x/.cargo/bin/agents-tui")));
+        assert!(!installed_binary(Path::new("/home/x/src/agents-ui-wt-4/target/debug/agents-tui")));
+        assert!(!installed_binary(Path::new("/home/x/src/agents-ui/target/release/agents-tui")));
+        assert!(!installed_binary(Path::new("/home/x/.cargo/bin/agents-tui (deleted)")));
     }
 
     #[test]
@@ -199,11 +224,18 @@ mod tests {
     #[test]
     fn repair_puts_a_missing_desktop_file_back_once() {
         let dir = std::env::temp_dir().join(format!("agents-ui-handler-repair-{}", std::process::id()));
-        let exe = std::env::current_exe().unwrap();
+        let exe = PathBuf::from("/usr/bin/sh"); // any binary that exists outside a checkout
         assert_eq!(repair(&exe, &dir, REGISTERED), Ok(true));
         assert!(std::fs::read_to_string(desktop_file_path(&dir)).unwrap().contains(&format!("Exec={} open %u", exe.display())));
         assert_eq!(repair(&exe, &dir, REGISTERED), Ok(false), "a working file is not rewritten");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn repair_never_points_the_handler_at_a_checkouts_build() {
+        let dir = std::env::temp_dir().join(format!("agents-ui-handler-repair-dev-{}", std::process::id()));
+        assert_eq!(repair(Path::new("/src/agents-ui/target/debug/agents-tui"), &dir, REGISTERED), Ok(false));
+        assert!(!dir.exists());
     }
 
     #[test]
