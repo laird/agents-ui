@@ -128,13 +128,15 @@ impl App {
     pub(super) async fn resume_swarm(&mut self, idx: usize) -> Option<String> {
         let swarm = self.swarms.get(idx).cloned()?;
         let (repo, agent_type, project) = (swarm.repo_path.clone(), swarm.agent_type.clone(), swarm.project_name.clone());
-        let session = resume::session_for(&repo, &agent_type);
+        // The swarm's own session: tmux rewrites `.` and `:` in a name, so
+        // one built from the folder may not be the manifest's (#586 review).
+        let session = swarm.tmux_session.clone();
         if let Some(script) = resume::ctl_script(&self.transport, &repo, &session) {
             self.set_status(format!("Resuming {project} with autocoder-ctl resume..."));
             let (tx, transport) = (self.events.tx(), self.transport.clone());
             tokio::spawn(async move {
                 let adapter = ClaudeAdapter::new(agent_type.clone(), transport);
-                let line = match resume::resume(&adapter, Some(&script), &repo, &agent_type).await {
+                let line = match resume::resume(&adapter, Some(&script), &repo, &session, &agent_type).await {
                     Ok(Resumed::Ctl(result)) => resume::ctl_line(&project, &result),
                     Ok(Resumed::Rebuilt(_, notes)) => rebuilt_line(&project, &notes),
                     Err(e) => format!("Resume failed: {e:#}"),

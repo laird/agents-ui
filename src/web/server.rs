@@ -1150,25 +1150,20 @@ async fn api_resume_swarm_handler(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .iter()
         .find(|s| s.project_name == project)
-        .map(|s| (s.repo_path.clone(), s.agent_type.clone()));
+        .map(|s| (s.repo_path.clone(), s.agent_type.clone(), s.tmux_session.clone()));
 
-    let (repo_path, agent_type_name) = match live {
+    let (repo_path, agent_type_name, session) = match live {
         Some(found) => found,
         None => {
             let saved = crate::config::persistence::load_swarm_state(&project)
                 .ok()
                 .flatten()
                 .ok_or(StatusCode::NOT_FOUND)?;
-            (saved.repo_path, saved.agent_type)
+            (saved.repo_path, saved.agent_type, saved.tmux_session)
         }
     };
 
-    let agent_type: AgentType = match agent_type_name.as_str() {
-        "Codex" => AgentType::Codex,
-        "Droid" => AgentType::Droid,
-        "Gemini" => AgentType::Gemini,
-        _ => AgentType::Claude,
-    };
+    let agent_type = AgentType::from_name(&agent_type_name).unwrap_or(AgentType::Claude);
     let repo_path = std::path::PathBuf::from(repo_path);
     if !repo_path.exists() {
         return Err(StatusCode::BAD_REQUEST);
@@ -1179,9 +1174,10 @@ async fn api_resume_swarm_handler(
     tokio::spawn(async move {
         use crate::adapter::resume::{self, Resumed};
         let transport = ServerTransport::new(None);
-        let script = resume::ctl_script(&transport, &repo_path, &resume::session_for(&repo_path, &agent_type));
+        let session = if session.is_empty() { resume::session_for(&repo_path, &agent_type) } else { session };
+        let script = resume::ctl_script(&transport, &repo_path, &session);
         let adapter = ClaudeAdapter::new(agent_type.clone(), transport);
-        match resume::resume(&adapter, script.as_deref(), &repo_path, &agent_type).await {
+        match resume::resume(&adapter, script.as_deref(), &repo_path, &session, &agent_type).await {
             Ok(Resumed::Ctl(result)) if result.ok => tracing::info!("{}", resume::ctl_line(&project, &result)),
             Ok(Resumed::Ctl(result)) => tracing::error!("{}", resume::ctl_line(&project, &result)),
             Ok(Resumed::Rebuilt(_swarm, notes)) => tracing::info!("Resumed swarm {project}: {}", notes.join("; ")),

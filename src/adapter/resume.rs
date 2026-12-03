@@ -44,16 +44,13 @@ pub fn ctl_script(transport: &crate::transport::ServerTransport, repo: &Path, se
     ctl::script()
 }
 
-/// Resume the stopped swarm in `repo`: `script resume` when there is a
-/// script, else (or when it lacks the verb) the adapter's rebuild.
-pub async fn resume(adapter: &ClaudeAdapter, script: Option<&Path>, repo: &Path, agent_type: &AgentType) -> Result<Resumed> {
+/// Resume the stopped swarm `session` in `repo`: `script resume` when there
+/// is a script, else (or when it lacks the verb) the adapter's rebuild.
+pub async fn resume(adapter: &ClaudeAdapter, script: Option<&Path>, repo: &Path, session: &str, agent_type: &AgentType) -> Result<Resumed> {
     if script.is_some() {
-        let session = session_for(repo, agent_type);
-        match ctl::run(script, &ctl::resume_args(repo, &session), repo).await {
+        match ctl::run(script, &ctl::resume_args(repo, session), repo).await {
             CtlRun::Done(result) => {
-                // The user is resuming it: the TUI's own stop marks must not
-                // keep heal and revive off what autocoder started.
-                clear_stop_marks(repo);
+                clear_stop_marks(repo, &result);
                 return Ok(Resumed::Ctl(result));
             }
             CtlRun::Unsupported => {}
@@ -63,19 +60,26 @@ pub async fn resume(adapter: &ClaudeAdapter, script: Option<&Path>, repo: &Path,
     Ok(Resumed::Rebuilt(swarm, notes))
 }
 
-/// Clear the swarm's stop mark and each worker worktree's
-/// (`<repo>-wt-<N>/.codex/stopped`), as the TUI's own resume does.
-pub fn clear_stop_marks(repo: &Path) {
+/// Clear the TUI's own stop marks for what autocoder now runs, so heal and
+/// revive do not leave it alone: the swarm's, once any worker runs, and each
+/// started or already running worker's (`<worktree>/.codex/stopped`). A
+/// resume that started nothing (another resume holds the lock, no manifest)
+/// clears nothing, and a worker autocoder kept paused keeps its mark.
+pub fn clear_stop_marks(repo: &Path, result: &CtlResult) {
+    let running: Vec<&str> = result.detail["workers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|w| matches!(w["status"].as_str(), Some("started" | "already_running")))
+        .filter_map(|w| w["worktree"].as_str())
+        .collect();
+    if running.is_empty() {
+        return;
+    }
     let project = repo.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     crate::config::persistence::clear_swarm_stopped(&project);
-    let prefix = format!("{project}-wt-");
-    let Some(Ok(entries)) = repo.parent().map(std::fs::read_dir) else { return };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let is_worker = name.strip_prefix(&prefix).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-        if is_worker {
-            super::claude::clear_agent_stopped(&entry.path());
-        }
+    for worktree in running {
+        super::claude::clear_agent_stopped(Path::new(worktree));
     }
 }
 
@@ -146,29 +150,31 @@ mod tests {
         let root = temp_dir("resume-ctl");
         let repo = root.join("demo");
         let wt = root.join("demo-wt-1");
-        let other = root.join("demo-wt-notes");
-        for d in [&repo, &wt, &other] {
+        let paused = root.join("demo-wt-2");
+        for d in [&repo, &wt, &paused] {
             std::fs::create_dir_all(d).unwrap();
         }
         crate::adapter::claude::mark_agent_stopped(&wt);
-        crate::adapter::claude::mark_agent_stopped(&other);
+        crate::adapter::claude::mark_agent_stopped(&paused);
         let args = root.join("args");
         let script = root.join("autocoder-ctl.sh");
         std::fs::write(
             &script,
             format!(
-                "echo \"$@\" > '{}'\necho '{{\"ok\":true,\"action\":\"resume\",\"detail\":{{\"started\":[1],\"already_running\":[],\"prompts\":[]}}}}'",
-                args.display()
+                "echo \"$@\" > '{}'\necho '{{\"ok\":true,\"action\":\"resume\",\"detail\":{{\"started\":[1],\"already_running\":[],\"skipped\":[2],\"workers\":[{{\"number\":1,\"worktree\":\"{}\",\"status\":\"started\"}},{{\"number\":2,\"worktree\":\"{}\",\"status\":\"skipped\"}}],\"prompts\":[]}}}}'",
+                args.display(),
+                wt.display(),
+                paused.display()
             ),
         )
         .unwrap();
-        let Resumed::Ctl(result) = resume(&adapter(), Some(&script), &repo, &AgentType::Claude).await.unwrap() else {
+        let Resumed::Ctl(result) = resume(&adapter(), Some(&script), &repo, "claude-demo", &AgentType::Claude).await.unwrap() else {
             panic!("rebuilt instead of resuming through autocoder");
         };
         assert!(result.ok);
         assert_eq!(std::fs::read_to_string(&args).unwrap().trim(), format!("resume --repo {} --session claude-demo", repo.display()));
-        assert!(!wt.join(".codex/stopped").exists(), "a worker's stop mark is cleared");
-        assert!(other.join(".codex/stopped").exists(), "only <project>-wt-<N> is a worker");
+        assert!(!wt.join(".codex/stopped").exists(), "a started worker's stop mark is cleared");
+        assert!(paused.join(".codex/stopped").exists(), "a worker autocoder kept paused keeps its mark");
         assert_eq!(ctl_line("demo", &result), "Resumed demo (autocoder-ctl): 1 started, 0 already running");
     }
 
@@ -185,7 +191,7 @@ mod tests {
             let script = root.join("autocoder-ctl.sh");
             std::fs::write(&script, answer).unwrap();
             // The rebuild runs: here it fails listing worktrees, as `repo` is no git repo.
-            let err = resume(&adapter(), Some(&script), &repo, &AgentType::Claude).await.unwrap_err();
+            let err = resume(&adapter(), Some(&script), &repo, "claude-demo", &AgentType::Claude).await.unwrap_err();
             assert!(format!("{err:#}").contains("worktree"), "{err:#}");
         }
     }
@@ -197,9 +203,13 @@ mod tests {
         std::fs::create_dir_all(&repo).unwrap();
         let script = root.join("autocoder-ctl.sh");
         std::fs::write(&script, r#"echo '{"ok":false,"action":"resume","detail":"no manifest for claude-demo"}'; exit 1"#).unwrap();
-        let Resumed::Ctl(result) = resume(&adapter(), Some(&script), &repo, &AgentType::Claude).await.unwrap() else {
+        let wt = root.join("demo-wt-1");
+        std::fs::create_dir_all(&wt).unwrap();
+        crate::adapter::claude::mark_agent_stopped(&wt);
+        let Resumed::Ctl(result) = resume(&adapter(), Some(&script), &repo, "claude-demo", &AgentType::Claude).await.unwrap() else {
             panic!("a failure must not fall back to the rebuild");
         };
+        assert!(wt.join(".codex/stopped").exists(), "a resume that started nothing clears no stop mark");
         assert!(!result.ok);
         assert!(ctl_line("demo", &result).contains("no manifest"), "{}", ctl_line("demo", &result));
     }
