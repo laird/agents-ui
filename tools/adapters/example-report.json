@@ -85,6 +85,10 @@
           { "name": "worker@pod-b", "kind": "worker", "state": "working" }
         ]
       },
+      "tallies": [
+        { "id": "running", "label": "running", "count": 12, "list_url": "/api/village/example/runs?state=running" },
+        { "id": "waiting", "label": "waiting", "count": 3 }
+      ],
       "workstreams": [
         {
           "id": "task-8812",
@@ -92,7 +96,12 @@
           "title": "task-8812",
           "state": "working",
           "action": "thinking",
-          "helpers": [{ "name": "refund-check-1", "kind": "RefundCheck", "state": "waiting_for_human" }]
+          "helpers": [{ "name": "refund-check-1", "kind": "RefundCheck", "state": "waiting_for_human", "group": { "id": "billing", "label": "Billing", "color": "#f07020" } }],
+          "flags": [
+            { "id": "triage", "label": "Triage", "color": "#40b8e8", "state": "running" },
+            { "id": "refund", "label": "Refund", "color": "#f07020", "state": "waiting" },
+            { "id": "close", "label": "Close", "color": "#9898a8", "state": "still" }
+          ]
         },
         {
           "id": "task-8815",
