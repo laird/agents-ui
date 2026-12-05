@@ -72,7 +72,7 @@ fn village_html_dialogs_explain_unknown_stops_the_whole_quay_and_houses_by_branc
 fn village_html_shows_working_agents_and_every_subagent() {
     let body = &village_source();
     // A working agent is one busy figure at its door, acting out its action.
-    assert!(body.contains("if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }"));
+    assert!(body.contains("if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st, ...dress }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }"));
     assert!(body.contains("const workFrame = t => (!state.reduce && blink(t, 180) ? 'work2' : 'work');"));
     assert!(body.contains("if (kind === 'work' || kind === 'work2') {"));
     // One figure per sub-agent in the slots, then a "+N" badge: none dropped.
@@ -93,7 +93,7 @@ fn village_html_shows_working_agents_and_every_subagent() {
 fn village_idle_workers_sleep_instead_of_a_lingering_tick() {
     let body = &village_source();
     assert!(body.contains("const st = h.status, tt = t + i * 311, rest = fxRest(fxOn(v.project, h, t), restOf(h, wall));"));
-    assert!(body.contains("if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep' }); sleepers.push("));
+    assert!(body.contains("if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep', ...dress }); sleepers.push("));
     assert!(body.contains("if (ICONS[st] && rest !== 'asleep' && rest !== 'limited') bubbles.push(["), "no ✓ over a sleeper, or one at the well");
     assert!(body.contains("(sleepers || []).forEach(([x, y, dt]) => zzz(c, x, y, t + dt));"));
     // Every theme: people sit, robots sit with dim eyes and no hover.

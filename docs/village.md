@@ -105,6 +105,27 @@ agent's action on a small sign over the door. Claude Code actions come from
 the last step in each transcript; Temporal actions from each workflow's
 first pending activity.
 
+### Flags, groups and the tally sign
+
+Three optional report fields ([village-protocol.md](village-protocol.md))
+for a framework with more to say per house than a status; a report without
+them draws exactly as before.
+
+- **Flags.** A workstream's `flags` fly from a pole up the house's left
+  side, stacked down it, each a cloth in its own colour lettered with four
+  characters of its label. A running flag flies, its tip lifting and
+  falling; a waiting one droops under a dark mark; a still one hangs flat.
+  Eight fit a column, sixteen in two, and a "+N" badge counts the rest.
+  Click a flag for its words; the house's dialog counts them.
+- **Groups.** An agent's or helper's `group` dresses its figure in the
+  group's colour, so a house's people read as teams at a glance. The house's
+  dialog lists each group with its running and waiting counts, a swatch in
+  its colour beside each.
+- **The tally sign.** A report's `tallies` stand on one sign east of the
+  road where it comes in, a line per figure ("RUNS 12"). Click a line and
+  the village fetches that tally's list and shows its rows in the dialog:
+  id, name, state, phase and last activity, the id linking each row's url.
+
 ## Coding swarms (autocoder, modernize)
 
 Found automatically from tmux and herdr. Under herdr (`herdr agent list`) an

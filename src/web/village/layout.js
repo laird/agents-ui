@@ -11,6 +11,7 @@ import { inRow } from './envlabels.js';
 import { ALMANAC_SIZE, almanacDays } from './almanactally.js';
 import { COUNTING_SIZE, countingUsage } from './countingtally.js';
 import { NAME_SIGN, nameSignBand } from './signboard.js';
+import { tallySignFit } from './tallywords.js';
 
 export const cv = document.getElementById('map'), ctx = cv.getContext('2d');
 /* On-screen pixels per scene pixel on the map (its canvas is DETAIL times finer). */
@@ -64,7 +65,12 @@ function place(v, slot, per) {
   const hallX = roadX + RD / 2 - 16;
   // The village sign (#602, namesign.js) stands in a band between the main
   // road and the first row of houses, which moves down to make room for it.
-  const { fit: sign, band } = nameSignBand(v.project, roadX);
+  const { fit: sign, band: nameBand } = nameSignBand(v.project, roadX);
+  // The tally sign (tallysign.js) stands in the same band, east of the road;
+  // the band grows to the taller of the two.
+  const tallyFit = tallySignFit(v);
+  const tally = tallyFit ? { x: roadX + RD + 3, y: NAME_SIGN.y, ...tallyFit } : null;
+  const band = Math.max(nameBand, tally ? tally.h + NAME_SIGN.below : 0);
   const top = 60 + band;
   const lots = [];
   for (let i = 0; i < rows * 2 * per; i++) {
@@ -120,6 +126,7 @@ function place(v, slot, per) {
     [forestX - 2, 12, devW, canalY - 46], ...(envs.length ? [[0, rowTop - 2, W, H]] : []),
     ...(v.github ? [[ghSignAt(hallX).x - 1, 18, GH_SIGN.w + 2, 30]] : []),
     ...(sign ? [[NAME_SIGN.x - 2, NAME_SIGN.y, sign.w + 4, sign.h + 1]] : []),
+    ...(tally ? [[tally.x - 2, tally.y, tally.w + 4, tally.h + 1]] : []),
     ...(almanac ? [[almanac.x - 4, almanac.y - 4, almanac.w + 8, almanac.h + 14]] : []),
     ...(counting ? [[counting.x - 4, counting.y - 4, counting.w + 8, counting.h + 14]] : [])
   ];
@@ -142,7 +149,7 @@ function place(v, slot, per) {
     const zone = Math.floor(hash(x >> 5, y >> 5) * 6), k = hash(x + 11, y + 7) < 0.7 ? zone : Math.floor(hash(y, x + 3) * 6);
     decor.push({ x: x + Math.floor(hash(y, x) * 4), y: y + Math.floor(hash(x, y + 1) * 3), k });
   }
-  return { per, rows, sign, almanac, counting, cx0, vw, roadX, hallX, top, lots, quayY, canalY, lockStart, castleX, W, H, decor, banners, devW, devH, envs, envCy, gate, slot };
+  return { per, rows, sign, tally, almanac, counting, cx0, vw, roadX, hallX, top, lots, quayY, canalY, lockStart, castleX, W, H, decor, banners, devW, devH, envs, envCy, gate, slot };
 }
 /* The GitHub panel's sign (ghpanel.js, #492): between the docks and the
  * hall, in scene pixels. */

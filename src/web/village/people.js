@@ -76,7 +76,8 @@ export function person(c, x, y, seed, kind = 'stand', opts = {}) {
   // A theme may dress its manager in a body of its own (the North Pole's Santa).
   const rows = pose(opts.mayor && kin.mayorBody ? kin.mayorBody : bodies[h % bodies.length], kind);
   const [skin, skinS] = SKIN[(h >>> 3) % SKIN.length];
-  const cloth = opts.mayor ? [dress.mayor.c, dress.mayor.C] : dress.cloth[(h >>> 7) % dress.cloth.length];
+  // A group's colour (groupwords.js `cloth`: [colour, shade]) dresses the figure over the theme's own.
+  const cloth = opts.cloth || (opts.mayor ? [dress.mayor.c, dress.mayor.C] : dress.cloth[(h >>> 7) % dress.cloth.length]);
   const map = {
     o: P.o, s: skin, S: skinS, w: P.white,
     h: HAIR[(h >>> 11) % HAIR.length],

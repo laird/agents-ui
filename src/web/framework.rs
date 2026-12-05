@@ -299,6 +299,9 @@ pub struct Agent {
     pub mux: Option<crate::model::swarm::Mux>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pane: Option<String>,
+    /// The group it belongs to: its figure wears the group's colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<Group>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -345,6 +348,9 @@ pub struct Workstream {
     /// whatever its state. `question` is the one the village can answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending: Option<Pending>,
+    /// The flags on the house's pole, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags: Vec<Flag>,
 }
 
 /// How many requests a house has open for a person, what they are, and
@@ -356,6 +362,79 @@ pub struct Pending {
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+}
+
+/// A flag on a house's pole (`flags`): a short label in its own colour,
+/// `state` saying whether what it stands for is running, waiting or still.
+/// Absent (an empty list) draws nothing.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Flag {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub state: FlagState,
+}
+
+/// How a flag flies: raised and moving, drooping, or still (the default).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(from = "String", into = "String")]
+pub enum FlagState {
+    Running,
+    Waiting,
+    #[default]
+    Still,
+}
+
+impl From<String> for FlagState {
+    /// `running`, `waiting` and `still`, and the agent-state words beside
+    /// them: anything that counts as working or starting runs, anything
+    /// waiting or stalled waits, the rest is still.
+    fn from(s: String) -> Self {
+        match AgentState::from(s) {
+            AgentState::Working | AgentState::Starting => FlagState::Running,
+            AgentState::Waiting | AgentState::Stalled => FlagState::Waiting,
+            _ => FlagState::Still,
+        }
+    }
+}
+
+impl From<FlagState> for String {
+    fn from(s: FlagState) -> Self {
+        match s {
+            FlagState::Running => "running",
+            FlagState::Waiting => "waiting",
+            FlagState::Still => "still",
+        }
+        .to_string()
+    }
+}
+
+/// The group an agent or helper belongs to (`group`): its people wear the
+/// group's colour, and the house's dialog lists each group with its running
+/// and waiting counts. Absent, people dress as they always did.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Group {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+/// A figure on the village's tally sign (`tallies`): a label and a count,
+/// and where the things counted are listed. Absent, there is no sign.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Tally {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(default)]
+    pub count: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -604,6 +683,9 @@ pub struct Report {
     /// `unknown`, with the failing jobs and tests (`build.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<super::build::Build>,
+    /// The figures on the village's tally sign, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tallies: Vec<Tally>,
 }
 
 fn schema() -> String {
@@ -674,6 +756,7 @@ fn helper(a: &Agent) -> Subagent {
         description: a.detail.clone().unwrap_or_else(|| a.name.clone()),
         status: Some(a.state.status()),
         action: if a.state == AgentState::Waiting { None } else { a.action },
+        group: a.group.clone(),
     }
 }
 
@@ -732,6 +815,9 @@ fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
         // A quiet house has no crew to draw: nobody at its door (#620).
         quiet,
         crew: if crew.is_empty() && !quiet { vec![ws.name.clone()] } else { crew },
+        // The crew's groups, one per member in crew order; none when no agent has one.
+        groups: if ws.agents.iter().any(|a| a.group.is_some()) { ws.agents.iter().map(|a| a.group.clone()).collect() } else { Vec::new() },
+        flags: ws.flags.clone(),
         pending,
         subagents: ws.helpers.iter().map(helper).collect(),
         action: if status == HouseStatus::Working { ws.action } else { None },
@@ -899,6 +985,7 @@ pub fn to_village(report: &Report) -> Reading {
         pipeline,
         builds: report.builds.clone(),
         build: report.build.clone(),
+        tallies: report.tallies.clone(),
         ..Default::default()
     };
     village.features = super::feature::build(&village, &super::feature::links_from_tasks(&report.tasks));
@@ -1091,6 +1178,7 @@ pub fn swarm_report_gated(swarm: &SwarmSnapshot, issues: &[IssueSnapshot], pipel
         },
         builds: Vec::new(),
         build: None,
+        tallies: Vec::new(),
     }
 }
 
@@ -1404,6 +1492,55 @@ mod tests {
         let again = to_village(&crate::web::report::to_report(&reading)).village;
         assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.quiet), Some(true));
         assert_eq!(again.houses.iter().find(|h| h.id == "initech").and_then(|h| h.pending.as_ref()).map(|p| p.count), Some(3));
+    }
+
+    #[test]
+    fn flags_groups_and_tallies_pass_through_the_village_and_back() {
+        let json = r##"{"project":"firm","tallies":[
+            {"id":"runs","label":"runs","count":12,"list_url":"/api/runs"},{"id":"waiting","label":"waiting","count":3}
+          ],"workstreams":[
+          {"id":"acme","agents":[{"name":"w1","state":"working","group":{"id":"alpha","label":"Alpha","color":"#40b8e8"}},{"name":"w2","state":"working"}],
+           "helpers":[{"name":"h1","kind":"review:tester","state":"waiting","group":{"id":"beta"}}],
+           "flags":[{"id":"mkt","label":"Market","color":"#e070d0","state":"running"},{"id":"fin","state":"blocked"},{"id":"ops"}]},
+          {"id":"globex","agents":[{"name":"w3","state":"idle"}]}
+        ]}"##;
+        let v = to_village(&parse_reports(json).unwrap()[0]).village;
+        let house = |id: &str| v.houses.iter().find(|h| h.id == id).unwrap();
+        let acme = house("acme");
+        // The flags in order; a state in a framework's words lands on the three the page draws.
+        assert_eq!(acme.flags.iter().map(|f| (f.id.as_str(), f.state)).collect::<Vec<_>>(), vec![("mkt", FlagState::Running), ("fin", FlagState::Waiting), ("ops", FlagState::Still)]);
+        assert_eq!(acme.flags[0].label, "Market");
+        assert_eq!(acme.flags[0].color.as_deref(), Some("#e070d0"));
+        // One group slot per crew member, in crew order; the helper keeps its own.
+        assert_eq!(acme.groups.iter().map(|g| g.as_ref().map(|g| g.id.as_str())).collect::<Vec<_>>(), vec![Some("alpha"), None]);
+        assert_eq!(acme.subagents[0].group.as_ref().map(|g| g.id.as_str()), Some("beta"));
+        // A house whose crew has no group carries none, and serialises without the keys.
+        let globex = house("globex");
+        assert!(globex.flags.is_empty() && globex.groups.is_empty());
+        let as_json = serde_json::to_value(globex).unwrap();
+        assert!(as_json.get("flags").is_none() && as_json.get("groups").is_none(), "absent means drawn as today");
+        assert_eq!(v.tallies.iter().map(|t| (t.id.as_str(), t.count, t.list_url.as_deref())).collect::<Vec<_>>(), vec![("runs", 12, Some("/api/runs")), ("waiting", 3, None)]);
+        assert!(serde_json::to_value(&to_village(&parse_reports(r#"{"project":"p"}"#).unwrap()[0]).village).unwrap().get("tallies").is_none());
+        // A report of the village says the same again.
+        let reading = crate::web::source::Reading { village: v.clone(), issues: vec![] };
+        let report = crate::web::report::to_report(&reading);
+        assert_eq!(report.workstreams[0].flags, acme.flags);
+        assert_eq!(report.workstreams[0].agents.iter().map(|a| a.group.as_ref().map(|g| g.id.as_str())).collect::<Vec<_>>(), vec![Some("alpha"), None]);
+        assert_eq!(report.workstreams[0].helpers[0].group.as_ref().map(|g| g.id.as_str()), Some("beta"));
+        assert_eq!(report.tallies, v.tallies);
+        let again = to_village(&report).village;
+        assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.flags.len()), Some(3));
+        assert_eq!(again.tallies.len(), 2);
+    }
+
+    #[test]
+    fn a_flag_state_takes_the_words_frameworks_use() {
+        let state = |s: &str| FlagState::from(s.to_string());
+        assert_eq!((state("running"), state("RUNNING"), state("working"), state("starting")), (FlagState::Running, FlagState::Running, FlagState::Running, FlagState::Running));
+        assert_eq!((state("waiting"), state("blocked"), state("stalled"), state("needs_input")), (FlagState::Waiting, FlagState::Waiting, FlagState::Waiting, FlagState::Waiting));
+        assert_eq!((state("still"), state(""), state("done"), state("idle")), (FlagState::Still, FlagState::Still, FlagState::Still, FlagState::Still));
+        assert_eq!(String::from(FlagState::Waiting), "waiting");
+        assert_eq!(serde_json::from_str::<Flag>(r#"{"id":"x"}"#).unwrap().state, FlagState::Still);
     }
 
     #[test]
