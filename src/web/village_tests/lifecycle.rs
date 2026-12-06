@@ -195,7 +195,7 @@ fn village_html_shows_context_barrels() {
     for theme in ["medieval", "modern", "future"] {
         assert!(village_asset(&format!("themes/{theme}/economy.js")).unwrap().1.contains("  barrel(d, level, s) {"), "{theme} has no barrel");
     }
-    assert!(body.contains("barrel(c, lot.x + 16, lot.y + 8, fxContext(fxOn(v.project, h, t), h.context_pct), t + i * 97);"));
+    assert!(body.contains("barrel(c, x, y, fxContext(fxOn(v.project, h, t), h.context_pct), t + i * 97);"));
     assert!(body.contains("barrel(c, lay.hallX + 34, 30, m.context_pct, t);"));
     // The house and hall dialogs say how full it is.
     assert!(body.contains("return `Context ${h.context_pct}%${of}${note}`;"));

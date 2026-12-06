@@ -11,6 +11,8 @@ import { P, R, blink } from './palette.js';
 import { detail } from './detail.js';
 import { registerKey, registerLayer, tap } from './registry.js';
 import { fxContext, fxOn } from './controlfx.js';
+import { houseSeats } from './coins.js';
+import { houseFlags } from './flagwords.js';
 
 export const CTX_WARN = 70, CTX_FULL = 90, CTX_WEDGE = 95;
 /* The fill's colour at `pct`, and whether it flashes. */
@@ -52,9 +54,11 @@ registerLayer({ z: 74, draw(c, { v, lay }, t) {
   v.houses.forEach((h, i) => {
     const lot = lay.lots[i];
     if (!lot || h.context_pct == null) return;
+    // At the lot's right edge, or clear of the house's flags (#628, coins.js).
+    const { x, y } = houseSeats(lot, houseFlags(h).length).barrel;
     // A restart just sent empties it at once (#507, controlfx.js).
-    barrel(c, lot.x + 16, lot.y + 8, fxContext(fxOn(v.project, h, t), h.context_pct), t + i * 97);
-    tap(lot.x + 16, lot.y + 7, 4, 9, { kind: 'house', i });
+    barrel(c, x, y, fxContext(fxOn(v.project, h, t), h.context_pct), t + i * 97);
+    tap(x, y - 1, 4, 9, { kind: 'house', i });
   });
   const m = v.manager;
   if (m && m.context_pct != null && m.status !== 'stopped') {

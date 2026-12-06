@@ -23,6 +23,11 @@ fn houses_show_their_token_use() {
     let lifecycle = village_asset("lifecycle.js").unwrap().1;
     assert!(lifecycle.contains("import { tokenWords } from './coins.js';"));
     assert!(lifecycle.contains("contextWords(h), ...tokenWords(h),"));
+    // Clear of the house's flags (#628): coins and barrel both stand where
+    // houseSeats puts them (the geometry is tested in coins.test.mjs).
+    assert!(coins.contains("const { x, y } = houseSeats(lot, houseFlags(h).length).coins;"));
+    let barrels = village_asset("barrels.js").unwrap().1;
+    assert!(barrels.contains("const { x, y } = houseSeats(lot, houseFlags(h).length).barrel;"));
     // The key explains the scale.
     assert!(coins.contains("registerKey({ group: \"Beside a house: its token use\", order: 72,"));
 }

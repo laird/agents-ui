@@ -101,3 +101,47 @@ test('a coin stack grows two detail rows a coin (gold and credits)', () => {
     assert.equal(bottom - top + 1, 3 * COIN_ROWS, name);
   }
 });
+
+/* Where the coins and barrel stand beside a house's flags (#628). */
+const { houseSeats } = await import(V + 'coins.js');
+const { FLAG, flagBlock, flagSlots } = await import(V + 'flagwords.js');
+const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/* Every cloth (and the "+N" badge) and the pole, in scene pixels, as flagpole.js draws them. */
+function flagRects(lot, n) {
+  const b = flagBlock(lot, n);
+  if (!b) return [];
+  const { slots, badge } = flagSlots(n);
+  const cloth = s => ({ x: b.x + s.x / 2, y: b.y + (s.y + 2) / 2, w: FLAG.w / 2, h: FLAG.h / 2 });
+  return [{ x: b.x, y: b.y, w: FLAG.pole / 2, h: b.len / 2 }, ...slots.map(cloth), ...(badge ? [cloth(badge)] : [])];
+}
+
+test('a house without flags keeps its coins at the front corner and its barrel at the lot edge', () => {
+  const lot = { x: 100, y: 60 };
+  assert.deepEqual(houseSeats(lot, 0), { coins: { x: 100, y: 60 + 16 - COIN_MAX }, barrel: { x: 116, y: 68 } });
+  assert.deepEqual(houseSeats(lot), houseSeats(lot, 0));
+});
+
+test('coins and barrel stand clear of every flag, the pole and each other', () => {
+  const lot = { x: 100, y: 60 };
+  for (let n = 1; n <= 20; n++) {
+    const { coins: c, barrel: b } = houseSeats(lot, n);
+    const coinRect = { x: c.x, y: c.y, w: 3, h: COIN_MAX }, barrelRect = { x: b.x, y: b.y - 1, w: 4, h: 9 };
+    for (const r of flagRects(lot, n)) {
+      assert.ok(!overlap(coinRect, r), `${n} flags: coins under ${JSON.stringify(r)}`);
+      assert.ok(!overlap(barrelRect, r), `${n} flags: barrel under ${JSON.stringify(r)}`);
+    }
+    assert.ok(!overlap(coinRect, barrelRect), `${n} flags: coins and barrel overlap`);
+    // Both still stand on (or just above) the house's front edge.
+    assert.equal(c.y + COIN_MAX, lot.y + 16, `${n} flags: coins off the front edge`);
+  }
+});
+
+test('up to fourteen flags keep the coins and barrel on the house\'s own lot', () => {
+  const lot = { x: 100, y: 60 };
+  for (let n = 1; n <= 14; n++) {
+    const { coins: c, barrel: b } = houseSeats(lot, n);
+    assert.ok(c.x >= lot.x && c.x + 3 <= lot.x + 20 && b.x + 4 <= lot.x + 20, `${n} flags: ${JSON.stringify({ c, b })}`);
+  }
+  // One column: the barrel doesn't move.
+  for (let n = 1; n <= FLAG.perCol; n++) assert.deepEqual(houseSeats(lot, n).barrel, { x: 116, y: 68 });
+});
