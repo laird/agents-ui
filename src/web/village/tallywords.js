@@ -72,15 +72,22 @@ export function lineRects(fit) {
 export function tallyUrl(u) {
   const s = String(u || '').trim();
   if (/^https?:\/\/[^\s]+$/i.test(s)) return s;
-  if (/^\/(?!\/)[^\s]*$/.test(s)) return s;
+  // A path on this server; never `//host` or `/\host`, which a browser reads as another host.
+  if (/^\/(?![/\\])[^\s\\]*$/.test(s)) return s;
   return null;
 }
 
 /* The rows a list_url answered: a list, or `{rows}` / `{items}`; at most
  * `cap`. Each row {id, name, state, phase, last, url}, url only when safe. */
 export const ROWS_CAP = 50;
+const rowList = json => (Array.isArray(json) ? json : json && (Array.isArray(json.rows) ? json.rows : Array.isArray(json.items) ? json.items : null));
+/* How many rows the answer has in all, counting only real rows. */
+export function tallyRowCount(json) {
+  const list = rowList(json);
+  return list ? list.filter(r => r && typeof r === 'object').length : 0;
+}
 export function tallyRows(json, cap = ROWS_CAP) {
-  const list = Array.isArray(json) ? json : json && (Array.isArray(json.rows) ? json.rows : Array.isArray(json.items) ? json.items : null);
+  const list = rowList(json);
   if (!list) return null;
   const str = v => (v == null ? '' : String(v)).trim();
   return list.filter(r => r && typeof r === 'object').slice(0, cap).map(r => ({

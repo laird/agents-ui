@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ROWS_CAP, TALLY_SIGN, countText, emptyWords, lineRects, lineText, tallyRowWords, tallyUrl, tallyLines, tallyRows, tallySignFit,
+  ROWS_CAP, TALLY_SIGN, countText, tallyRowCount, emptyWords, lineRects, lineText, tallyRowWords, tallyUrl, tallyLines, tallyRows, tallySignFit,
 } from '../../src/web/village/tallywords.js';
 
 const tallies = [
@@ -72,6 +72,7 @@ test('only http(s) links and paths on this server are opened', () => {
   assert.equal(tallyUrl('https://x/y'), 'https://x/y');
   assert.equal(tallyUrl('/api/list'), '/api/list');
   assert.equal(tallyUrl('//evil.example/x'), null);
+  assert.equal(tallyUrl('/\\evil.example/x'), null, 'a backslash reads as a slash');
   assert.equal(tallyUrl('javascript:alert(1)'), null);
   assert.equal(tallyUrl('data:text/html,hi'), null);
   assert.equal(tallyUrl(undefined), null);
@@ -88,6 +89,10 @@ test('rows come as a list, or under rows or items; links only when safe', () => 
   assert.equal(tallyRows({ nope: [] }), null);
   assert.equal(tallyRows('text'), null);
   assert.equal(tallyRows(Array.from({ length: 80 }, (_, i) => ({ id: i }))).length, ROWS_CAP);
+  // The total counts real rows only, from the field the rows came from.
+  assert.equal(tallyRowCount([{ id: 1 }, null, 'x', { id: 2 }]), 2);
+  assert.equal(tallyRowCount({ rows: 'x', items: [{ id: 1 }] }), 1);
+  assert.equal(tallyRowCount('text'), 0);
 });
 
 test('a row reads as its fields, an issue number with its hash', () => {

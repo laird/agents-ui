@@ -11,7 +11,7 @@ import { esc } from './panels.js';
 import { link } from './dialogs.js';
 import { registerDialogPart, registerHit, registerLabels, registerLayer, tap } from './registry.js';
 import { FONT3 } from './flagwords.js';
-import { TALLY_SIGN, emptyWords, lineRects, tallyRowWords, tallyRows } from './tallywords.js';
+import { TALLY_SIGN, emptyWords, lineRects, tallyRowCount, tallyRowWords, tallyRows } from './tallywords.js';
 
 function writeTally(g, x, y, text, col) {
   [...text].forEach((ch, j) => (FONT3[ch] || []).forEach((row, r) => {
@@ -57,9 +57,9 @@ registerDialogPart(info => {
       const rows = tallyRows(json);
       if (!rows) return show(fact(emptyWords('bad')));
       if (!rows.length) return show(fact(emptyWords('empty', 0)));
-      const total = Array.isArray(json) ? json.length : (json.rows || json.items).length;
+      const total = tallyRowCount(json);
       const items = rows.map(r => `<li>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(tallyRowWords(r))}</a>` : esc(tallyRowWords(r))}</li>`).join('');
-      show(`<ul class="tally-rows">${items}</ul>${total > rows.length ? fact(emptyWords('more', total)) : ''}`);
+      show(`<ul>${items}</ul>${total > rows.length ? fact(emptyWords('more', total)) : ''}`);
     })
     .catch(() => show(fact(emptyWords('error'))))
     .finally(() => timer && clearTimeout(timer));
