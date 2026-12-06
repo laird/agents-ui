@@ -36,6 +36,7 @@ pub fn to_report(reading: &Reading) -> Report {
         tasks,
         builds: v.builds.clone(),
         build: v.build.clone(),
+        tallies: v.tallies.clone(),
     }
 }
 
@@ -54,6 +55,7 @@ pub fn rebase(report: &mut Report, origin: &str) {
         ws.pending.iter_mut().filter_map(|p| p.url.as_mut()).for_each(fix);
     }
     report.tasks.iter_mut().filter_map(|t| t.url.as_mut()).for_each(fix);
+    report.tallies.iter_mut().filter_map(|t| t.list_url.as_mut()).for_each(fix);
 }
 
 fn agent_state(s: HouseStatus) -> AgentState {

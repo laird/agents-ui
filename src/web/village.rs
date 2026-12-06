@@ -571,6 +571,9 @@ pub struct VillageSnapshot {
     /// counting house. Absent when they can't be read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<super::usage::Usage>,
+    /// The report's tallies (#626): a sign by the road, a line per tally.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tallies: Vec<super::tallies::Tally>,
 }
 
 /// Labels checked in order; the first that matches decides the house.

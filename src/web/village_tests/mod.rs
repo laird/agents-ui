@@ -31,6 +31,7 @@ mod screensaver;
 mod shipped;
 mod startswarm;
 mod swarmcontrols;
+mod tallysign;
 mod themes;
 mod valley;
 mod travel;

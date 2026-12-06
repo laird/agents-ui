@@ -6,6 +6,10 @@
       "plane": "development",
       "framework": "claude-squad",
       "location": "/src/larkspur",
+      "tallies": [
+        { "id": "open", "label": "Open", "count": 4, "list_url": "https://agents.larkspur.example/runs?state=open" },
+        { "id": "review", "label": "In review", "count": 2 }
+      ],
       "coordinator": {
         "id": "manager",
         "name": "manager",

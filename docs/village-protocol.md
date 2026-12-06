@@ -81,6 +81,13 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `location`: a repository path or server URL.
 - `coordinator`: a workstream. Without one, the hall stands empty.
 - `workstreams`, `tasks`, `pipeline`, `builds`, `build`.
+- `tallies`: counts with a list behind each, `[{id, label, count, list_url}]`. See [Tallies](#tallies) below.
+
+#### Tallies
+
+A report's `tallies` stand on one sign by the road where it comes into the village, across the road from the village's name sign: a line per tally with its `label` (in capitals, cut to fit) and its `count`, right-aligned. A tally without an `id` is left off. The sign shows five lines at most; past that, the last line counts the rest ("+3"). A report without `tallies` has no sign and draws exactly as before.
+
+A click on a line opens a dialog and fetches the tally's `list_url` **in the browser**. The server never fetches it, so a report can't make the server call an address of its choosing. The answer must be JSON: a list of rows, or `{"rows": [...]}` (`{"items": [...]}` works too). Each row is `{id, name, state, phase, last_activity, url}`, and every field is optional. The dialog lists up to 50 rows, each as "#42 · checkout · running · review · 5m ago" and linking its `url`. Only `http(s)` URLs and paths on the serving origin are linked; anything else is shown as plain text. Because the browser fetches the list, `list_url` must be on the origin that serves the village, or its server must answer with CORS headers (`Access-Control-Allow-Origin`). A list that can't be fetched, or isn't JSON rows, shows a message saying so instead of rows. When a served village is exported as a report, a path `list_url` is made absolute at the server that served it.
 
 **Workstream**
 

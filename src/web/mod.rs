@@ -34,6 +34,7 @@ pub mod returned;
 pub mod server;
 pub mod since;
 pub mod source;
+pub mod tallies;
 pub mod temporal;
 pub mod themes_dir;
 pub mod travel;

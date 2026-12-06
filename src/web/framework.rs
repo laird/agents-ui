@@ -612,6 +612,10 @@ pub struct Report {
     /// `unknown`, with the failing jobs and tests (`build.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<super::build::Build>,
+    /// Counts with a list behind each (#626): a sign by the road, a line per
+    /// tally, its list fetched by the browser on a click.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tallies: Vec<super::tallies::Tally>,
 }
 
 fn schema() -> String {
@@ -911,6 +915,7 @@ pub fn to_village(report: &Report) -> Reading {
         pipeline,
         builds: report.builds.clone(),
         build: report.build.clone(),
+        tallies: super::tallies::shown(&report.tallies),
         ..Default::default()
     };
     village.features = super::feature::build(&village, &super::feature::links_from_tasks(&report.tasks));
@@ -1103,6 +1108,7 @@ pub fn swarm_report_gated(swarm: &SwarmSnapshot, issues: &[IssueSnapshot], pipel
         },
         builds: Vec::new(),
         build: None,
+        tallies: Vec::new(),
     }
 }
 
@@ -1477,6 +1483,29 @@ mod tests {
         let acme2 = again.houses.iter().find(|h| h.id == "acme").unwrap();
         assert_eq!(acme2.groups.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), vec!["build", "review"]);
         assert_eq!(acme2.crew_groups, acme.crew_groups);
+    }
+
+    #[test]
+    fn report_tallies_reach_the_village_and_survive_a_report_round_trip() {
+        let json = r##"{"project":"firm","workstreams":[],"tallies":[
+          {"id":"open","label":"Open runs","count":12,"list_url":"/runs?state=open"},
+          {"id":"failed","label":"Failed","count":3,"list_url":"https://agentex.local/failed"},
+          {"id":"","label":"no id","count":9}]}"##;
+        let report = &parse_reports(json).unwrap()[0];
+        let v = to_village(report).village;
+        assert_eq!(v.tallies.iter().map(|t| (t.id.as_str(), t.count)).collect::<Vec<_>>(), vec![("open", 12), ("failed", 3)], "one with no id is left off");
+        // No tallies, no field: a report without them draws as before.
+        let plain = to_village(&parse_reports(r#"{"project":"p","workstreams":[]}"#).unwrap()[0]).village;
+        assert!(plain.tallies.is_empty());
+        assert!(serde_json::to_value(&plain).unwrap().get("tallies").is_none());
+        // A report of the village says the same again, and a served report
+        // makes a path list_url absolute at the server that served it.
+        let reading = crate::web::source::Reading { village: v.clone(), issues: vec![] };
+        let mut again = crate::web::report::to_report(&reading);
+        assert_eq!(again.tallies, v.tallies);
+        crate::web::report::rebase(&mut again, "http://host:7914");
+        assert_eq!(again.tallies[0].list_url.as_deref(), Some("http://host:7914/runs?state=open"));
+        assert_eq!(again.tallies[1].list_url.as_deref(), Some("https://agentex.local/failed"));
     }
 
     #[test]

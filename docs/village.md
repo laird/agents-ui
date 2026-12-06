@@ -125,6 +125,17 @@ colour, and the house's dialog lists the groups beside a swatch of each
 colour, with how many are running and waiting. The example report
 (`tools/adapters/example-report.json`) puts a worker and a helper in groups.
 
+### Tallies by the road
+
+A framework can count things the village has no picture for (open runs,
+failed jobs, items awaiting review) by sending `tallies` in its report
+([the protocol](village-protocol.md#tallies)). They stand on one sign by the
+road, across from the village's name sign, with a line per tally. Click a
+line to see the list behind it. Your browser fetches it from the adapter's
+`list_url`, so the adapter must serve it on the village's own origin or with
+CORS headers. The example report (`tools/adapters/example-report.json`)
+puts two tallies on the sign.
+
 ## Coding swarms (autocoder, modernize)
 
 Found automatically from tmux and herdr. Under herdr (`herdr agent list`) an
