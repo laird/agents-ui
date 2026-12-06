@@ -29,8 +29,9 @@ function cloth(g, x, y, f, t) {
   letters(g, x + 1, y + 1, f.text, f.ink);
 }
 
-/* Over the house's coins, barrel and request flag (z 74 to 74.5), so every
- * label on a flag stays readable. */
+/* Over the house's request flag and anything else at z 74 to 74.5, so every
+ * label on a flag stays readable; the coins and barrel stand clear of the
+ * block (houseSeats, coins.js, #628). */
 registerLayer({ z: 75.2, draw(c, { v, lay }, t) {
   v.houses.forEach((h, i) => {
     const flags = houseFlags(h), b = flagBlock(lay.lots[i], flags.length);

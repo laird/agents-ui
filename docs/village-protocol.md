@@ -104,7 +104,7 @@ A workstream's `flags` fly on one pole up its house's left side, a flag per entr
 
 - `state`: `running` (raised, the free end moving), `waiting` (drooping under a mark along its top) or `still` (nothing running, hanging flat; the default). The agent-state words are accepted too: `working`, `starting` and their kin run, `blocked` and its kin wait, and the rest are still.
 - Eight flags fit one column; nine to sixteen stand in two. Past sixteen the last place is a "+N" badge counting the flags not shown. No two flags overlap.
-- The flags hang over the front of the house and are drawn over its token coins (and, with two columns, its context barrel), so every flag stays readable; the names on the map move clear of them. A waiting house's "!" sign stays on top: it is the house's alert, and may cover its top flags until the wait is answered. The pole stands on the house's front edge, so the house's own name stays below it.
+- The flags hang over the front of the house; its token coins and context barrel step aside so both they and every flag stay readable (#628): the coins move right of one column of flags, and with two columns both stand under the second column, or just right of it from fifteen flags. The names on the map move clear of the flags. A waiting house's "!" sign stays on top: it is the house's alert, and may cover its top flags until the wait is answered. The pole stands on the house's front edge, so the house's own name stays below it.
 - A click on the pole opens the house, as a click on the house does.
 - A workstream without `flags` has no pole, and draws exactly as before.
 
