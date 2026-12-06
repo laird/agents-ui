@@ -114,7 +114,7 @@ a terminal. Both listen on `127.0.0.1:7878` by default (`--web-port`,
   JSON.
 
 To try it without agents, `tools/mock/demo.sh` runs agents-tui against
-simulated herdr, Temporal and Kubernetes swarms, and
+simulated herdr and Temporal swarms (`RUNTIME=k8s` for Kubernetes instead of Temporal), and
 `python3 tools/mock/replay-build.py <recording> replay.html` builds a
 self-contained page that replays a recording.
 
@@ -261,7 +261,9 @@ tailnet (`--host`):
 - `--notify`: desktop notifications when an agent needs you
 - `--screensaver`: the village as the screensaver
 
-Run it with `--dry-run` to see what it would change.
+They read the village at `http://127.0.0.1:7890` (the service's port) unless
+you pass `--server <url>`; a `--web` or `--headless` run listens on 7878. Run
+it with `--dry-run` to see what it would change.
 
 ## Startup Checks
 
