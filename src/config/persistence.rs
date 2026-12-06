@@ -327,13 +327,14 @@ mod tests {
 
         // An ancestor of temp_dir() may hold a .git of its own (#627: a
         // sandbox left an empty /tmp/.git), so don't expect None outright:
-        // expect nothing at or below `tmp`, and whatever the parent finds.
+        // expect the nearest ancestor that really has one, or None.
+        let expected = tmp.ancestors().skip(1).find(|p| p.join(".git").exists()).map(std::path::Path::to_path_buf);
         let result = find_repo_root(&tmp);
         assert!(
             result.as_ref().map_or(true, |root| !root.starts_with(&tmp)),
             "no .git at or below {tmp:?}, got {result:?}"
         );
-        assert_eq!(result, tmp.parent().and_then(find_repo_root), "should defer to the ancestors");
+        assert_eq!(result, expected, "should stop at the nearest ancestor with .git");
 
         std::fs::remove_dir_all(tmp).ok();
     }
