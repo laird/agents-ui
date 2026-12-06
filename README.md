@@ -1,14 +1,21 @@
 # agents-tui
 
-`agents-tui` is a Rust terminal UI for launching, reconnecting to, and supervising multi-agent coding swarms that run inside `tmux`. It gives you one place to watch manager and worker sessions, inspect blocked work, and jump directly into individual agent panes without leaving the TUI.
+`agents-tui` launches, reconnects to and supervises multi-agent coding swarms that run inside `tmux` or `herdr`. It has two faces:
+
+- a **terminal UI** for watching manager and worker sessions, inspecting blocked work and typing straight into any agent's pane;
+- a **web UI**: a dashboard of every swarm, and the **village** (`/village`), which draws each swarm as a 16-bit village you can leave on a wall display, in a browser tab or as your screensaver.
 
 ## What It Does
 
-- launches new swarms for a repo and reconnects to existing ones by `tmux` session name
-- supports multiple runtimes: Claude, Codex, Droid, and Gemini
-- monitors manager and worker panes live from inside the TUI
-- works locally or against a remote host over SSH with `--server`
-- persists the default runtime per repo in `.agents-ui.toml`
+- starts new swarms for a repo with autocoder's `autocoder-ctl start`, resumes stopped ones with `autocoder-ctl resume`, and reconnects to running ones by session name
+- supports several agent runtimes: Claude, Codex, Droid, Gemini and Pi
+- shows manager and worker panes live, and forwards your keystrokes to them
+- works locally, or on another host over SSH with `--server`
+- serves the dashboard and the village over HTTP (`--web` beside the TUI, `--headless` without it), optionally read-only, and as a systemd or launchd user service
+- draws more than coding swarms in the village: Temporal namespaces and Kubernetes namespaces as runtime villages, any other agent framework through a small adapter (the village protocol), dev villages paired with the platform they build (worlds), and groups of related repos as one valley
+- offers worker controls from the village (nudge, release, stop, restart), filing issues, and an **Open in herdr** link that opens an agent's pane in a terminal on your computer
+- plugs into Omarchy: a bar widget, desktop notifications and the village as the screensaver
+- remembers the default runtime per repo in `.agents-ui.toml`
 
 ## Requirements
 
@@ -22,15 +29,16 @@
   - **Codex**: `npm install -g @openai/codex`
   - **Droid**: [droid.dev](https://droid.dev)
   - **Gemini CLI**: [ai.google.dev](https://ai.google.dev)
+  - **Pi**: `curl -fsSL https://pi.dev/install.sh | sh`
 
 ### Repo Integration
 
-This app expects the sibling `../agents` repo to be available for launcher scripts, runtime helpers, and marketplace/plugin assets. Some runtime setup is runtime-specific:
+Swarms are started and resumed by the **autocoder** plugin from [`laird/agents`](https://github.com/laird/agents): `autocoder-ctl start` installs the plugin when it is missing. agents-tui has no launcher of its own, so an autocoder without `start` is told to update. Some runtimes need more:
 
-- **Claude**: requires the `laird/agents` Claude marketplace/plugin setup
-- **Codex**: requires Codex repo or user assets to be installed
-- **Droid**: requires the Droid plugin/assets from `laird/agents`
-- **Gemini**: binary availability is enough for basic runtime selection
+- **Claude**: the `laird/agents` Claude marketplace and autocoder plugin
+- **Codex**: Codex repo or user assets installed
+- **Droid**: the Droid plugin and assets from `laird/agents`
+- **Gemini**: a sibling `../agents` checkout (its skills, `.agent` scripts and agents content)
 
 ### Recommended
 
@@ -48,6 +56,13 @@ gh auth login
 
 If `gh` is missing or unauthenticated, the TUI still starts, but GitHub-backed features are limited.
 
+Optional, for the matching features:
+
+- **herdr**, to run swarms in herdr instead of tmux (`--source swarms=herdr`)
+- **curl**, for Temporal villages; **kubectl**, for Kubernetes ones
+- **Node 22+**, to run the village's node tests
+- **Omarchy**, for the bar widget, notifications and screensaver
+
 ## Quick Start
 
 ```bash
@@ -61,6 +76,10 @@ cargo run
 cargo run -- --claude
 cargo run -- --codex
 cargo run -- --droid
+cargo run -- --pi
+
+# Serve the web UI beside the TUI: http://127.0.0.1:7878/ (dashboard) and /village
+cargo run -- --web
 
 # Connect to a remote host over SSH
 cargo run -- --codex --server buildbox
@@ -72,6 +91,39 @@ After install:
 cargo install --path .
 agents-tui
 ```
+
+`cargo build` writes the binary to `target/debug/agents-tui` (`target/release/agents-tui` with `--release`).
+
+### The web UI: dashboard and village
+
+`--web` serves the web UI alongside the TUI; `--headless` serves it without
+a terminal. Both listen on `127.0.0.1:7878` by default (`--web-port`,
+`--web-bind`).
+
+- `/` is the dashboard: every swarm, its agents and their state.
+- `/village` draws each swarm as a village. Houses are workers, the hall is
+  the manager, the notice board holds blocked issues, the gatehouse is the
+  merge gate, and landed work sails from the quay as it is deployed and
+  released. Anything waiting on you (a question, a permission prompt) is the
+  loudest thing on the map. Pick a style in the title bar (Medieval village,
+  Modern business district, Future, North Pole) or add your own theme.
+- Click a house, a person or a crate to see what it is doing, open its
+  issue, open its pane, or (unless `--read-only`) nudge, release, stop or
+  restart a worker.
+- `/api/village`, `/api/report` and `/api/swarms` serve the same data as
+  JSON.
+
+To try it without agents, `tools/mock/demo.sh` runs agents-tui against
+simulated herdr, Temporal and Kubernetes swarms, and
+`python3 tools/mock/replay-build.py <recording> replay.html` builds a
+self-contained page that replays a recording.
+
+The full guide is [docs/village.md](docs/village.md): Temporal and
+Kubernetes villages, worlds, valleys of related repos, the environment row
+and the ship, sources, and serving behind a reverse proxy.
+[docs/village-protocol.md](docs/village-protocol.md) explains how to draw
+another agent framework, and [docs/village-themes.md](docs/village-themes.md)
+how to write a theme.
 
 ### Run the village and dashboard as a service
 
@@ -85,8 +137,9 @@ cargo install --path . && agents-tui service install
 On Linux this writes the systemd user unit
 `~/.config/systemd/user/agents-tui.service` (with the installed binary's
 path, and a `PATH` that finds `gh`, `git`, `herdr` and `claude`), enables and
-starts it, and waits until `/village` answers. (macOS's launchd is not
-supported yet.) Options mirror the server's flags:
+starts it, and waits until `/village` answers. On macOS it writes the launchd
+agent `~/Library/LaunchAgents/com.agents-ui.agents-tui.plist` and bootstraps
+it into your login session. Options mirror the server's flags:
 
 - `--web-port N` (default 7890) and `--web-bind ADDR[,ADDR]` (default
   `127.0.0.1`). When tailscale is up it suggests `127.0.0.1,tailscale`, which
@@ -99,7 +152,7 @@ supported yet.) Options mirror the server's flags:
 - `--themes-dir DIR`: village themes from outside the repo (see below).
 - `--dry-run` prints the unit and the commands and changes nothing.
 
-**Linger:** systemd stops user services when you log out. Pass `--linger` (it
+**Linger (Linux):** systemd stops user services when you log out. Pass `--linger` (it
 runs `loginctl enable-linger $USER`) to keep the village serving while you're
 logged out. Without it, `install` tells you, but never turns it on by itself.
 
@@ -114,8 +167,6 @@ keep.
 stops and removes it. autocoder's `deploy.sh --env deploy` (see CLAUDE.md)
 restarts this unit. That environment's name is the first entry in
 `.autocoder.json`; rename it to match the host you install on.
-
-The binary is written to `target/debug/agents-tui` or `target/release/agents-tui`.
 
 ### Open an agent's pane from the village
 
@@ -155,14 +206,25 @@ The page remembers the choice, and **Change SSH app** clears it.
 
 ## CLI Options
 
-Supported flags:
+Runtime and host:
 
-- `--claude`
-- `--codex`
-- `--droid`
-- `--gemini`
-- `--server <host>`
-- `--server=<host>`
+- `--claude`, `--codex`, `--droid`, `--gemini`, `--pi`
+- `--server <host>` (or `--server=<host>`)
+
+Subcommands:
+
+- `agents-tui service install|status|restart|uninstall`: the web UI as a user service (above)
+- `agents-tui handler install`: register the `agents-ui://` link handler (above)
+- `agents-tui open <url>`: what the handler runs
+- `agents-tui --version`
+
+What the village draws (each explained in `docs/village.md`):
+
+- `--source <layer>=<name>[,<name>]` picks the source for a layer: `swarms` (`tmux`, `herdr`, `saved`), `issues` (`github`, `none`), `pipeline` (`autocoder`, `none`), `activity` (`claude`, `none`)
+- `--temporal <namespace>` (repeatable), with `--temporal-url <url>` and `--temporal-ui <url>`: a village per Temporal namespace
+- `--runtime temporal:<namespace>` or `--runtime k8s:[<context>/]<namespace>`: a runtime village from Temporal or Kubernetes
+- `--framework exec:<cmd>|<url>|<file>` (repeatable): a village from any framework's adapter (`docs/village-protocol.md`)
+- `--public-host <name>`: the tailnet or SSH name the "Open in herdr" link uses for this machine (the local hostname by default)
 
 Web UI flags: `--web` (alongside the TUI), `--headless` (web UI only), `--web-port <port>`, `--read-only`, `--group <path>` (the group manifest the valley of related repos reads, `~/.agents-ui/group.json` by default; see `docs/village.md`), and `--web-bind <addr>[,<addr>...]`. `--web-bind` sets where the UI listens and defaults to `127.0.0.1`. It takes IPv4 or IPv6 literals, or `tailscale` for this machine's tailnet addresses, and listens on each one. To reach the village from other tailnet devices and from this machine together:
 
@@ -188,6 +250,18 @@ See "Behind a reverse proxy" in `docs/village.md`.
 World flags: `--world <dev>=<platform>[@<environment>]` (repeatable) pairs a dev village with the platform it builds, and `--incident-label <label>[,<label>...]` (repeatable; `incident` by default) names the labels that mark an issue the platform raised. A label ending in `:` is a prefix: `--incident-label channel:` matches every label starting with `channel:`, and each crate shows the part after the colon as its channel. See "Worlds" in `docs/village.md`.
 
 Only one runtime flag may be passed at a time. If no runtime flag is provided, `agents-tui` uses the repo's saved default from `.agents-ui.toml` when available, otherwise it starts with `Claude`.
+
+## Omarchy
+
+`tools/omarchy-plugin/install.sh` puts the village into
+[Omarchy](https://omarchy.org), on this machine or another one on the
+tailnet (`--host`):
+
+- the bar widget (default; `--enable` adds it to the bar)
+- `--notify`: desktop notifications when an agent needs you
+- `--screensaver`: the village as the screensaver
+
+Run it with `--dry-run` to see what it would change.
 
 ## Startup Checks
 
@@ -242,20 +316,37 @@ cargo test <test_name>
 cargo insta review
 ```
 
+The village's DOM-free modules have node tests (Node 22+), also run by
+`cargo test village_node_tests`:
+
+```bash
+node --test tools/village-tests/*.test.mjs
+```
+
+Each tool's own tests (the mock demos, the Omarchy plugins, the replay
+tools) are described in `docs/testing/`, one file per tool.
+
 ## Project Structure
 
 ```text
 src/
-├── main.rs
-├── app.rs
-├── event.rs
-├── tui.rs
-├── model/
-├── ui/
-├── tmux/
-├── adapter/
-├── config/
-└── scripts/
+├── main.rs, app.rs, event.rs, tui.rs   entry point, TUI state, event loop
+├── model/      swarms, agent status, issues
+├── ui/         the terminal UI's screens
+├── tmux/       sessions, pane capture, send-keys
+├── adapter/    agent runtimes; autocoder-ctl start/resume
+├── config/     saved swarm state, keybindings
+├── service/    `agents-tui service` (systemd, launchd)
+├── handler/    the agents-ui:// link handler
+└── web/        HTTP server and API, sources, the village model
+    └── village/    the village page, one module per feature
+tools/
+├── mock/            simulated swarms, recordings, replay pages
+├── omarchy-plugin/  bar widget, notifications, screensaver
+├── adapters/        adapter template and example report
+├── theme-template/  a starting point for village themes
+└── village-tests/   node tests for the village
 ```
 
-See [SPEC.md](SPEC.md) for the longer product and architecture spec.
+See [SPEC.md](SPEC.md) for the longer product and architecture spec, and
+[CLAUDE.md](CLAUDE.md) for how to add to the village.
