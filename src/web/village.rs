@@ -201,6 +201,14 @@ pub struct House {
     /// Labelled flags on a pole up its left side (#624). Empty is no pole.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flags: Vec<super::flags::Flag>,
+    /// Its agents' and helpers' groups (#625), each with how many are
+    /// running and waiting. Empty when none is in a group.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<super::groups::GroupTally>,
+    /// The group id of each of `crew`, in order (#625). Empty when none of
+    /// the crew is in a group.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crew_groups: Vec<Option<String>>,
     /// Nobody lives in it right now (#620): drawn, but no one at its door,
     /// no smoke, no sleeper.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -218,6 +226,9 @@ pub struct Subagent {
     pub status: Option<HouseStatus>,
     #[serde(default)]
     pub action: Option<Action>,
+    /// The id of the group it is in (#625), one of its house's `groups`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -720,7 +731,7 @@ pub fn active_subagents(project_dir: &Path, now: SystemTime) -> Vec<Subagent> {
             if meta.finished || !modified_within(&transcript, now, SUBAGENT_STALE) {
                 continue;
             }
-            found.push(Subagent { agent_type: meta.agent_type, description: meta.description, status: None, action: last_action(&transcript) });
+            found.push(Subagent { agent_type: meta.agent_type, description: meta.description, status: None, action: last_action(&transcript), group: None });
         }
     }
     found
@@ -2178,7 +2189,7 @@ mod tests {
     }
 
     fn sub(agent_type: &str) -> Subagent {
-        Subagent { agent_type: agent_type.to_string(), description: String::new(), status: None, action: None }
+        Subagent { agent_type: agent_type.to_string(), description: String::new(), status: None, action: None, group: None }
     }
 
     #[test]

@@ -17,6 +17,7 @@ mod flagpole;
 mod gatehouse;
 mod ghlinks;
 mod ghpanel;
+mod groups;
 mod issuedialog;
 mod labels_key;
 mod lifecycle;

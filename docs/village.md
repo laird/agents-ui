@@ -116,6 +116,15 @@ under an orange mark, a still one hangs flat. Eight fit one column and
 sixteen two; more show a "+N" badge. The example report
 (`tools/adapters/example-report.json`) flies three on its first house.
 
+### Groups of workers
+
+A framework that runs its agents in groups (a review crew, a build crew)
+can put each agent and helper in a `group` in its report
+([the protocol](village-protocol.md#groups)). Each figure wears its group's
+colour, and the house's dialog lists the groups beside a swatch of each
+colour, with how many are running and waiting. The example report
+(`tools/adapters/example-report.json`) puts a worker and a helper in groups.
+
 ## Coding swarms (autocoder, modernize)
 
 Found automatically from tmux and herdr. Under herdr (`herdr agent list`) an

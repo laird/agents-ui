@@ -122,6 +122,11 @@ A workstream's `flags` fly on one pole up its house's left side, a flag per entr
 - `context_pct`: how much of its context window it has used, 0 to 100. The house shows its fullest agent's as a barrel beside it (a fuel gauge downtown, a battery in the future), green below 70, amber to 90, red from 90 and flashing from 95, when an agent is about to wedge. Leave it out when unknown. Built-in swarms read it from the `ctx NN%` status line under Claude Code's input box.
 - `context_window`: that window's size as text (`1M`, `200k`), for the dialog's "Context 82% of 1M".
 - `limit`: a usage or rate limit the agent stopped on: `{}`, or `{"resets": "3pm (Europe/London)"}` when the runtime says when it lifts, in its own words (`"in 2 hours"` works too). A house whose agent has one, and is idle or done, has its worker stand at a dry well (a dry pump downtown and in the future) under an hourglass instead of sleeping, and its label says when it resets. When more than half the village is limited, a sign at the hall says when it resumes, and the screensaver strip and the Omarchy bar widget count limited houses apart from blocked ones. Leave it out when there is none, and drop it once the agent works again. Built-in swarms read it from the last lines of the pane, where Claude Code and Codex print their limit messages.
+- `group`: the group the agent or helper is in, `{id, label, color}`, e.g. `{"id": "review", "label": "Review", "color": "#f8d040"}`. See [Groups](#groups) below.
+
+#### Groups
+
+Agents and helpers that share a `group` `id` are one group. Its figures wear the group's `color` in place of their own dress (a `#rgb` or `#rrggbb`; anything else leaves them dressed as usual). The house's dialog lists each group on a line beside a swatch of its colour, with how many of its agents and helpers are running (`working`, `starting` and their kin) and how many are waiting on a person: "Review: 2 running, 1 waiting". The first agent naming a group gives its `label` and `color`. Agents and helpers without a `group`, and reports without any, draw exactly as before.
 
 **State.** Frameworks' own words are accepted:
 

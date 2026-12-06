@@ -11,6 +11,7 @@ import { px } from './art2x.js';
 import { bitmap } from './glyphs2x.js';
 import { speech } from './scenery.js';
 import { person } from './people.js';
+import { crewCloth } from './groupwords.js';
 import { registerKey, registerLabels, registerLayer, tap } from './registry.js';
 import { limited, signWords, villageLimit } from './limits.js';
 
@@ -55,7 +56,7 @@ registerLayer({ z: 72.3, draw(c, scene, t) {
     tap(lot.x + WELL.dx, lot.y + WELL.dy, WELL.w, WELL.h, { kind: 'house', i });
     const away = state.porters.some(p => p.seed === h.id && t >= p.t0 && at && at.get(p));
     if (away) return;
-    person(c, lot.x + AT_WELL.dx, lot.y + AT_WELL.dy, h.id, 'stand', { status: 'idle' });
+    person(c, lot.x + AT_WELL.dx, lot.y + AT_WELL.dy, h.id, 'stand', { status: 'idle', cloth: crewCloth(h, 0) });
     tap(lot.x + AT_WELL.dx, lot.y + AT_WELL.dy, 8, 12, { kind: 'person', i, who: h.crew[0] });
     out.push([lot.x + AT_WELL.dx, lot.y - 3]);
   });

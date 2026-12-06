@@ -15,7 +15,7 @@
         {
           "id": "/src/larkspur-wt-1",
           "task": "#41",
-          "agents": [{ "name": "worker-1", "state": "working", "action": "writing" }],
+          "agents": [{ "name": "worker-1", "state": "working", "action": "writing", "group": { "id": "checkout", "label": "Checkout", "color": "#58a048" } }],
           "action": "writing",
           "flags": [
             { "id": "ci", "label": "build", "color": "#3878e0", "state": "running" },
@@ -32,7 +32,7 @@
           "id": "/src/larkspur-wt-3",
           "agents": [{ "name": "worker-3", "state": "idle" }],
           "helpers": [
-            { "name": "a7", "kind": "modernize:security", "state": "running", "detail": "audit dependencies", "action": "searching" }
+            { "name": "a7", "kind": "modernize:security", "state": "running", "detail": "audit dependencies", "action": "searching", "group": { "id": "security", "label": "Security", "color": "#c03030" } }
           ]
         }
       ],

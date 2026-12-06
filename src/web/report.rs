@@ -99,10 +99,11 @@ fn workstream(h: &House, task_url: Option<&str>) -> Workstream {
                 context_pct: h.context_pct.filter(|_| i == 0),
                 context_window: h.context_window.clone().filter(|_| i == 0),
                 limit: h.limit.clone().filter(|_| i == 0),
+                group: super::groups::find(&h.groups, h.crew_groups.get(i).and_then(|g| g.as_deref())),
                 ..Agent::default()
             })
             .collect(),
-        helpers: h.subagents.iter().map(helper).collect(),
+        helpers: h.subagents.iter().map(|s| helper(s, &h.groups)).collect(),
         links,
         question: h.question.clone(),
         answer_url: h.answer_url.clone(),
@@ -112,13 +113,14 @@ fn workstream(h: &House, task_url: Option<&str>) -> Workstream {
     }
 }
 
-fn helper(s: &Subagent) -> Agent {
+fn helper(s: &Subagent, groups: &[super::groups::GroupTally]) -> Agent {
     let name = if s.description.is_empty() { s.agent_type.clone() } else { s.description.clone() };
     Agent {
         kind: (s.agent_type != name).then(|| s.agent_type.clone()),
         // A sub-agent read from a transcript has no status: it is running.
         state: s.status.map(agent_state).unwrap_or(AgentState::Working),
         action: s.action,
+        group: super::groups::find(groups, s.group.as_deref()),
         name,
         ..Agent::default()
     }

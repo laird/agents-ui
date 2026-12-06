@@ -14,6 +14,7 @@ import { pendingLink, pendingWords } from './pendingwords.js';
 import { restOf } from './rest.js';
 import { QUIET_ACTIONS, actionSign, drawAction, person, wander } from './people.js';
 import { landedTokenWords } from './landedtokens.js';
+import { crewCloth, subCloth } from './groupwords.js';
 import { registerHit, registerLabels, registerLayer, tap } from './registry.js';
 import { LW, shownScale, slotPos } from './layout.js';
 import { ARRIVE_IN, SAIL_OUT, UNLOAD, pickup, tripAt } from './trips.js';
@@ -78,7 +79,7 @@ registerLayer({ z: 50, draw(c, { v, lay, bound }, t) {
   (v.manager.subagents || []).slice(0, 4).forEach((sa, k) => {
     const bob = !state.reduce && blink(t + k * 170, 220) ? -1 : 0;
     const seed = `manager:${v.project}/${sa.description || k}`, px = hallX - 2 + k * 10 + (state.reduce ? 0 : wander(sa.action, t, seed));
-    person(c, px, 39 + bob, seed, 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status });
+    person(c, px, 39 + bob, seed, 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status, cloth: subCloth(v.manager, sa) });
     tap(px, 38, 8, 13, { kind: 'sub', house: -1, sa, id: sa.description || k });
     drawAction(c, px, 39 + bob, sa.action, t + k * 131);
   });
@@ -133,18 +134,18 @@ registerLayer({ z: 70, draw(c, scene, t) {
     // A quiet house (#620) has nobody in it: no one at the door, asleep or awake.
     if (!away && !h.quiet) {
       // Just finished: standing at the door under a ✓. Otherwise idle: sitting on the doorstep, asleep.
-      if (rest === 'fresh') person(c, lot.x + 4, lot.y + 8, h.id, 'stand', { status: st });
-      if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep' }); sleepers.push([lot.x + 10, lot.y - 4, i * 700]); }
-      if (st === 'blocked') person(c, lot.x + 4, lot.y + 10, h.id, waveFrame(t + i * 90), { status: st });
+      if (rest === 'fresh') person(c, lot.x + 4, lot.y + 8, h.id, 'stand', { status: st, cloth: crewCloth(h, 0) });
+      if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep', cloth: crewCloth(h, 0) }); sleepers.push([lot.x + 10, lot.y - 4, i * 700]); }
+      if (st === 'blocked') person(c, lot.x + 4, lot.y + 10, h.id, waveFrame(t + i * 90), { status: st, cloth: crewCloth(h, 0) });
       // A working agent is one busy figure at its door, acting out what it is doing.
-      if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }
+      if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st, cloth: crewCloth(h, 0) }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }
       // Robots show every status, so a stalled one sits slumped at its door.
       const slumped = state.T.people.everyStatus && st === 'stalled';
-      if (slumped) person(c, lot.x + 4, lot.y + 9, h.id, 'stand', { status: st });
+      if (slumped) person(c, lot.x + 4, lot.y + 9, h.id, 'stand', { status: st, cloth: crewCloth(h, 0) });
       if ((['idle', 'done', 'blocked', 'working'].includes(st) && rest !== 'limited') || slumped) tap(lot.x + 4, lot.y + 8, 8, 12, { kind: 'person', i, who: h.crew[0] });
     }
     // A second crew member stands by the door, except where the dry well is (well.js).
-    if (h.crew.length > 1 && st !== 'working' && rest !== 'limited') { person(c, lot.x + 12, lot.y + 11, h.id + '#crew'); tap(lot.x + 12, lot.y + 11, 8, 12, { kind: 'person', i, who: h.crew[1] }); }
+    if (h.crew.length > 1 && st !== 'working' && rest !== 'limited') { person(c, lot.x + 12, lot.y + 11, h.id + '#crew', 'stand', { cloth: crewCloth(h, 1) }); tap(lot.x + 12, lot.y + 11, 8, 12, { kind: 'person', i, who: h.crew[1] }); }
     if (h.crew.length > 1 && st === 'working' && !state.reduce) puffs(c, lot.x + 3, lot.y - 3, tt + 700, ...state.T.steam);
     // Sub-agents keep the house busy: one figure each out front (SUB_SLOTS),
     // and a "+N" badge for any that don't fit.
@@ -154,7 +155,7 @@ registerLayer({ z: 70, draw(c, scene, t) {
       const bob = !state.reduce && blink(t + k * 190, 210) ? -1 : 0;
       const waiting = sa.status === 'blocked', seed = `${h.id}/${sa.description || k}`, [sx, sy] = SUB_SLOTS[k];
       const px = lot.x + sx + (state.reduce ? 0 : wander(sa.action, t, seed)), py = lot.y + sy + bob;
-      person(c, px, waiting ? lot.y + sy : py, seed, waiting ? waveFrame(t + k * 110) : 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status });
+      person(c, px, waiting ? lot.y + sy : py, seed, waiting ? waveFrame(t + k * 110) : 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status, cloth: subCloth(h, sa) });
       tap(px, lot.y + sy - 1, 8, 13, { kind: 'sub', house: i, sa, id: sa.description || k });
       if (!waiting) drawAction(c, px, py, sa.action, t + k * 97);
     });

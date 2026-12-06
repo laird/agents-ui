@@ -17,6 +17,7 @@ pub mod gate;
 pub mod ghmemo;
 pub mod github;
 pub mod grid;
+pub mod groups;
 pub mod herdr;
 pub mod issue;
 pub mod issue_events;

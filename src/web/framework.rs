@@ -297,6 +297,10 @@ pub struct Agent {
     /// target. Absent for a workflow or sub-agent with no pane of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mux: Option<crate::model::swarm::Mux>,
+    /// The group it is in (#625): its figure wears the group's colour, and
+    /// the house's dialog counts each group's running and waiting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<super::groups::Group>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pane: Option<String>,
 }
@@ -678,6 +682,7 @@ fn helper(a: &Agent) -> Subagent {
         description: a.detail.clone().unwrap_or_else(|| a.name.clone()),
         status: Some(a.state.status()),
         action: if a.state == AgentState::Waiting { None } else { a.action },
+        group: a.group.as_ref().map(|g| g.id.clone()).filter(|id| !id.is_empty()),
     }
 }
 
@@ -738,6 +743,8 @@ fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
         crew: if crew.is_empty() && !quiet { vec![ws.name.clone()] } else { crew },
         pending,
         flags: ws.flags.clone(),
+        groups: super::groups::tally(&ws.agents, &ws.helpers),
+        crew_groups: if ws.agents.is_empty() { Vec::new() } else { super::groups::crew_groups(&ws.agents) },
         subagents: ws.helpers.iter().map(helper).collect(),
         action: if status == HouseStatus::Working { ws.action } else { None },
         links,
@@ -1436,6 +1443,40 @@ mod tests {
         assert_eq!(report.workstreams.iter().find(|w| w.id == "acme").map(|w| w.flags.clone()), Some(flags.clone()));
         let again = to_village(&report).village;
         assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.flags.clone()), Some(flags.clone()));
+    }
+
+    #[test]
+    fn agent_and_helper_groups_are_counted_on_the_house_and_survive_a_report_round_trip() {
+        let json = r##"{"project":"firm","workstreams":[
+          {"id":"acme","agents":[
+              {"name":"w1","state":"working","group":{"id":"build","label":"Build","color":"#3878e0"}},
+              {"name":"w2","state":"idle"},
+              {"name":"w3","state":"blocked","group":{"id":"review","label":"Review","color":"#f8d040"}}],
+           "helpers":[{"name":"h1","state":"running","group":{"id":"build","label":"Build","color":"#3878e0"}}]},
+          {"id":"globex","agents":[{"name":"w4","state":"working"}]}
+        ]}"##;
+        let v = to_village(&parse_reports(json).unwrap()[0]).village;
+        let house = |id: &str| v.houses.iter().find(|h| h.id == id).unwrap();
+        let acme = house("acme");
+        assert_eq!(acme.groups.iter().map(|g| (g.id.as_str(), g.running, g.waiting)).collect::<Vec<_>>(), vec![("build", 2, 0), ("review", 0, 1)]);
+        assert_eq!(acme.crew_groups, vec![Some("build".to_string()), None, Some("review".to_string())]);
+        assert_eq!(acme.subagents[0].group.as_deref(), Some("build"));
+        // No groups, no fields: a report without them draws as before.
+        let globex = house("globex");
+        assert!(globex.groups.is_empty() && globex.crew_groups.is_empty());
+        let houses = serde_json::to_value(&v.houses).unwrap();
+        assert_eq!(houses.as_array().unwrap().iter().filter(|h| h.get("groups").is_some() || h.get("crew_groups").is_some()).count(), 1);
+        // A report of the village puts each agent and helper back in its group.
+        let reading = crate::web::source::Reading { village: v.clone(), issues: vec![] };
+        let report = crate::web::report::to_report(&reading);
+        let ws = report.workstreams.iter().find(|w| w.id == "acme").unwrap();
+        assert_eq!(ws.agents.iter().map(|a| a.group.as_ref().map(|g| g.id.as_str())).collect::<Vec<_>>(), vec![Some("build"), None, Some("review")]);
+        assert_eq!(ws.agents[0].group.as_ref().and_then(|g| g.color.as_deref()), Some("#3878e0"));
+        assert_eq!(ws.helpers[0].group.as_ref().map(|g| g.label.as_str()), Some("Build"));
+        let again = to_village(&report).village;
+        let acme2 = again.houses.iter().find(|h| h.id == "acme").unwrap();
+        assert_eq!(acme2.groups.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), vec!["build", "review"]);
+        assert_eq!(acme2.crew_groups, acme.crew_groups);
     }
 
     #[test]

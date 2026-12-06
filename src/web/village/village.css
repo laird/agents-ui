@@ -304,6 +304,7 @@
   .dialog dl { margin: 8px 0 0; font: 13px/1.4 var(--mono); display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; }
   .dialog dt { color: var(--ink-dim); }
   .dialog .fact { display: block; }
+  .dialog .group-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--ink); vertical-align: -1px; }
   .dialog dd { margin: 0; }
   /* The environment row's mini-map: a box per village, framed while in view, a dot per ship under sail. */
   .minimap { display: flex; gap: 4px; margin-bottom: 6px; overflow-x: auto; }
