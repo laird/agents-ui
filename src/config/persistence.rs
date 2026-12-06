@@ -321,12 +321,19 @@ mod tests {
     }
 
     #[test]
-    fn find_repo_root_returns_none_when_no_git_dir() {
+    fn find_repo_root_finds_nothing_below_a_dir_without_git() {
         let tmp = temp_path("no-git");
         std::fs::create_dir_all(&tmp).unwrap();
 
+        // An ancestor of temp_dir() may hold a .git of its own (#627: a
+        // sandbox left an empty /tmp/.git), so don't expect None outright:
+        // expect nothing at or below `tmp`, and whatever the parent finds.
         let result = find_repo_root(&tmp);
-        assert!(result.is_none(), "should return None when no .git directory found");
+        assert!(
+            result.as_ref().map_or(true, |root| !root.starts_with(&tmp)),
+            "no .git at or below {tmp:?}, got {result:?}"
+        );
+        assert_eq!(result, tmp.parent().and_then(find_repo_root), "should defer to the ancestors");
 
         std::fs::remove_dir_all(tmp).ok();
     }
