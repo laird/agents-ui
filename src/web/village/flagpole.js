@@ -3,15 +3,11 @@
  * sticking right, lettered in its colour with four characters of its label.
  * A running flag flutters, a waiting one droops under a mark, a still one
  * hangs flat. The words and geometry are in flagwords.js. */
-import { registerLayer, tap } from './registry.js';
+import { registerLabels, registerLayer, tap } from './registry.js';
 import { P, STATE } from './palette.js';
 import { detail } from './detail.js';
 import { px } from './art2x.js';
-import { FLAG, FONT3, flagSlots, flagWave, houseFlags, poleLength } from './flagwords.js';
-
-/* Where the pole stands, from the house's lot, in scene pixels: its foot on
- * the ground at the house's left corner. */
-export const FLAGPOLE = { dx: -1, foot: 18 };
+import { FLAG, FONT3, flagBlock, flagSlots, flagWave, houseFlags } from './flagwords.js';
 
 /* Letters in the 3x5 font from (x, y), a 4-pixel cell each. */
 function letters(g, x, y, text, col) {
@@ -33,17 +29,16 @@ function cloth(g, x, y, f, t) {
   letters(g, x + 1, y + 1, f.text, f.ink);
 }
 
-registerLayer({ z: 74.4, draw(c, { v, lay }, t) {
+/* Over the house's coins, barrel and request flag (z 74 to 74.5), so every
+ * label on a flag stays readable. */
+registerLayer({ z: 75.2, draw(c, { v, lay }, t) {
   v.houses.forEach((h, i) => {
-    const lot = lay.lots[i], flags = houseFlags(h);
-    if (!lot || !flags.length) return;
+    const flags = houseFlags(h), b = flagBlock(lay.lots[i], flags.length);
+    if (!b) return;
     const { slots, badge, more } = flagSlots(flags.length);
-    const len = poleLength(flags.length);
-    // In scene pixels: the pole's foot on the ground, its top `len` above.
-    const x = lot.x + FLAGPOLE.dx, top = lot.y + FLAGPOLE.foot - (len >> 1);
-    detail(c, x, top, g => {
-      px(g, 0, 0, FLAG.pole, len, P.o);
-      px(g, 0, 0, 1, len, P.stone);
+    detail(c, b.x, b.y, g => {
+      px(g, 0, 0, FLAG.pole, b.len, P.o);
+      px(g, 0, 0, 1, b.len, P.stone);
       slots.forEach((s, k) => cloth(g, s.x, s.y + 2, flags[k], t));
       if (badge) {
         px(g, badge.x, badge.y + 2, FLAG.w, FLAG.h, P.o);
@@ -51,7 +46,10 @@ registerLayer({ z: 74.4, draw(c, { v, lay }, t) {
         letters(g, badge.x + 1, badge.y + 3, `+${Math.min(more, 999)}`, P.o);
       }
     });
-    const cols = more || flags.length > FLAG.perCol ? 2 : 1;
-    tap(x, top, (FLAG.pole + cols * FLAG.colPitch) >> 1, len >> 1, { kind: 'house', i });
+    tap(b.x, b.y, b.w, b.h, { kind: 'house', i });
   });
 } });
+
+/* Names on the map keep clear of a house's flags. */
+registerLabels(sc => sc.v.houses.map((h, i) => flagBlock(sc.L.lots[i], houseFlags(h).length))
+  .filter(Boolean).map(b => ({ avoid: { x: b.x, y: b.y, w: b.w, h: b.h } })), 36);

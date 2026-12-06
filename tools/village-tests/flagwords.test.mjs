@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLAG, FLAG_DEFAULT, FLAG_MAX, FONT3, flagColor, flagSlots, flagState, flagLetters, flagWave, houseFlags, inkFor, poleLength,
+  FLAG, FLAG_DEFAULT, FLAG_MAX, FLAGPOLE, FONT3, flagBlock, flagColor, flagSlots, flagState, flagLetters, flagWave, houseFlags, inkFor, poleLength,
 } from '../../src/web/village/flagwords.js';
 
 test('the font writes every digit and capital in 3x5', () => {
@@ -24,13 +24,12 @@ test('a flag says four characters of its label, in capitals', () => {
   assert.equal(flagLetters(null), '');
 });
 
-test('states take their own words and the agent-state words', () => {
+test('a flag flies running, waiting or still; anything else is still', () => {
+  // The server turns the agent-state words into these three (flags.rs).
   assert.equal(flagState('running'), 'running');
-  assert.equal(flagState('Working'), 'running');
   assert.equal(flagState('waiting'), 'waiting');
-  assert.equal(flagState('blocked'), 'waiting');
   assert.equal(flagState('still'), 'still');
-  assert.equal(flagState('idle'), 'still');
+  assert.equal(flagState('working'), 'still');
   assert.equal(flagState(undefined), 'still', 'still is the default');
 });
 
@@ -50,7 +49,8 @@ test('a house flies its flags cleaned, leaving off one with nothing to write', (
   const flags = houseFlags({ flags: [
     { id: 'ci', label: 'build', color: '#3878e0', state: 'running' },
     { id: '', label: '??' },
-    { id: 'rv', label: 'review', state: 'blocked' },
+    null,
+    { id: 'rv', label: 'review', state: 'waiting' },
   ] });
   assert.deepEqual(flags.map(f => [f.id, f.text, f.state]), [['ci', 'BUIL', 'running'], ['rv', 'REVI', 'waiting']]);
   assert.deepEqual(houseFlags({}), []);
@@ -103,4 +103,20 @@ test('a running flag flutters; waiting and still ones do not', () => {
   assert.equal(flagWave('running', 600), 0);
   assert.equal(flagWave('waiting', 300), 0);
   assert.equal(flagWave('still', 300), 0);
+});
+
+test("the block stands on the house's front edge, above its name label", () => {
+  const lot = { x: 100, y: 60 };
+  assert.equal(flagBlock(lot, 0), null);
+  assert.equal(flagBlock(null, 3), null);
+  for (const n of [1, 8, 16, 40]) {
+    const b = flagBlock(lot, n);
+    assert.equal(b.x, lot.x + FLAGPOLE.dx);
+    assert.ok(b.y + b.h <= lot.y + 16, `${n} flags reach the name label (lot.y + 17)`);
+    assert.equal(b.len, poleLength(n));
+  }
+  // Two columns are wider than one, and the rect covers every cloth.
+  assert.ok(flagBlock(lot, 9).w > flagBlock(lot, 8).w);
+  const { slots } = flagSlots(16), b = flagBlock(lot, 16);
+  slots.forEach(s => assert.ok((s.x + FLAG.w) / 2 <= b.w));
 });

@@ -37,16 +37,9 @@ export const FLAG = { pole: 2, w: 17, h: 7, pitch: 8, colPitch: 18, perCol: 8, c
 export const FLAG_MAX = FLAG.perCol * FLAG.cols;
 
 /* The state words: `running` (raised and moving), `waiting` (drooping under
- * a mark), `still` (nothing running; the default). The agent-state words
- * are accepted too, as the rest of the protocol takes them. */
-const RUNNING = ['running', 'working', 'busy', 'active', 'thinking', 'executing', 'in_progress', 'starting', 'launching'];
-const WAITING = ['waiting', 'blocked', 'needs_input', 'input', 'waiting_for_human', 'awaiting', 'approval', 'paused'];
-export function flagState(s) {
-  const w = String(s || '').trim().toLowerCase();
-  if (RUNNING.includes(w)) return 'running';
-  if (WAITING.includes(w)) return 'waiting';
-  return 'still';
-}
+ * a mark), `still` (nothing running; the default). The server has already
+ * turned the agent-state words into these (flags.rs); anything else is still. */
+export const flagState = s => (s === 'running' || s === 'waiting' ? s : 'still');
 
 /* Four characters of the label the font can write, in capitals; the id when
  * the label has none. */
@@ -73,7 +66,7 @@ export function inkFor(hex) {
 /* The flags a house flies, cleaned: each with its text, colour, ink and
  * state. A flag with nothing to write is left off. */
 export function houseFlags(h) {
-  const list = h && Array.isArray(h.flags) ? h.flags : [];
+  const list = h && Array.isArray(h.flags) ? h.flags.filter(f => f && typeof f === 'object') : [];
   return list.map(f => ({ id: String(f.id || ''), text: flagLetters(f), color: flagColor(f.color), ink: inkFor(f.color), state: flagState(f.state) }))
     .filter(f => f.text);
 }
@@ -103,3 +96,16 @@ export function poleLength(n) {
 /* How far a running flag's free end has moved at time `t` (ms): 0 or 1,
  * flipping every 300ms. Waiting and still flags don't move. */
 export const flagWave = (state, t) => (state === 'running' ? Math.floor((Number(t) || 0) / 300) % 2 : 0);
+
+/* Where a house's block of `n` flags stands on the map, in scene pixels:
+ * the pole's foot on the house's front edge at its left corner (above its
+ * name label), the block `w` by `h` from (x, y). Drawing, the click and the
+ * labels that must keep clear all use this one rect. */
+export const FLAGPOLE = { dx: -1, foot: 16 };
+export function flagBlock(lot, n) {
+  const len = poleLength(n);
+  if (!lot || !len) return null;
+  const cols = n > FLAG.perCol ? 2 : 1;
+  const x = lot.x + FLAGPOLE.dx, y = lot.y + FLAGPOLE.foot - Math.ceil(len / 2);
+  return { x, y, w: Math.ceil((FLAG.pole + (cols - 1) * FLAG.colPitch + FLAG.w) / 2), h: Math.ceil(len / 2), len };
+}

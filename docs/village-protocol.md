@@ -100,10 +100,11 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 
 #### Flags
 
-A workstream's `flags` fly on one pole up its house's left side, a flag per entry stacked down the pole and sticking right. Each flag is lettered with the first four characters of its `label` that the font can write (digits and capitals, in a 3×5 font on the 2× grid, readable at default zoom), or of its `id` when the label has none, in its `color`. A `#rgb` or `#rrggbb` colour is used as given; anything else is parchment. The letters are dark on a light flag and light on a dark one.
+A workstream's `flags` fly on one pole up its house's left side, a flag per entry stacked down the pole and sticking right. Each flag is lettered with the first four characters of its `label` that the font can write (digits and capitals, in a 3×5 font on the 2× grid, readable at default zoom), or of its `id` when the label has none, on a cloth of its `color`. A `#rgb` or `#rrggbb` colour is used as given; anything else is parchment. The letters are dark on a light flag and light on a dark one, so the label stays readable whatever the colour.
 
 - `state`: `running` (raised, the free end moving), `waiting` (drooping under a mark along its top) or `still` (nothing running, hanging flat; the default). The agent-state words are accepted too: `working`, `starting` and their kin run, `blocked` and its kin wait, and the rest are still.
 - Eight flags fit one column; nine to sixteen stand in two. Past sixteen the last place is a "+N" badge counting the flags not shown. No two flags overlap.
+- The flags hang over the front of the house, above its token coins and context barrel, and the names on the map move clear of them. A waiting house's "!" sign stays on top: it is the house's alert, and may cover its top flags until the wait is answered. The pole stands on the house's front edge, so the house's own name stays below it.
 - A click on the pole opens the house, as a click on the house does.
 - A workstream without `flags` has no pole, and draws exactly as before.
 
