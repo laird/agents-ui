@@ -48,12 +48,13 @@ function drone(c, x, y, col, t) {
  * look; `opts.sub` makes it a drone; `mayor` gives it a crown and a cape. */
 function robot(c, x, y, seed, h, kind, opts) {
   const t = now(), st = kind === 'work' || kind === 'work2' ? 'working' : opts.status || 'idle';
-  if (opts.sub && kind !== 'wave' && kind !== 'wave2') return drone(c, x, y, opts.accent || '#f8f8f8', t + (h % 997));
+  // A group's colour (#625, opts.cloth) paints a drone or a robot's shell.
+  if (opts.sub && kind !== 'wave' && kind !== 'wave2') return drone(c, x, y, (opts.cloth && opts.cloth[0]) || opts.accent || '#f8f8f8', t + (h % 997));
   const dress = ROBOT_DRESS, bodies = ROBOT_BODY;
   const slump = st === 'stalled';
   let rows = pose(bodies[h % bodies.length], kind);
   if (slump) rows = ['......a.', '.....o..', ...rows.slice(2)];
-  const shell = opts.mayor ? [dress.mayor.c, dress.mayor.C] : dress.cloth[(h >>> 7) % dress.cloth.length];
+  const shell = opts.mayor ? [dress.mayor.c, dress.mayor.C] : opts.cloth || dress.cloth[(h >>> 7) % dress.cloth.length];
   const eye = opts.sub && st !== 'blocked' ? '#40e0f0' : ROBOT_EYE[st] || ROBOT_EYE.idle;
   const tip = st === 'blocked' ? (blink(t, 300) ? '#e02828' : '#802828') : st === 'working' && blink(t + (h % 500), 600) ? '#b8f8ff' : slump || st === 'asleep' ? '#585870' : '#f048c0';
   const map = {

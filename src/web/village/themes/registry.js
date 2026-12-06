@@ -40,6 +40,8 @@
  *              instead (Future's robots and drones). It must keep the poses
  *              (stand, work, wave, carry, sit) and the status language:
  *              waving and a red "!" for blocked, a tool at work;
+ *              and `opts.cloth` ([colour, fold], a group's, #625), when
+ *              given, dresses the figure in place of its own;
  *            everyStatus: the figure shows every status, so a stalled one
  *              sits slumped at its door (lifecycle.js).
  *   ghost    ghost(d, t): a flaky test's ghost at the merge gate (ghosts.js,

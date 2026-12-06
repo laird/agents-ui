@@ -126,7 +126,7 @@ A workstream's `flags` fly on one pole up its house's left side, a flag per entr
 
 #### Groups
 
-Agents and helpers that share a `group` `id` are one group. Its figures wear the group's `color` in place of their own dress (a `#rgb` or `#rrggbb`; anything else leaves them dressed as usual). The house's dialog lists each group on a line beside a swatch of its colour, with how many of its agents and helpers are running (`working`, `starting` and their kin) and how many are waiting on a person: "Review: 2 running, 1 waiting". The first agent naming a group gives its `label` and `color`. Agents and helpers without a `group`, and reports without any, draw exactly as before.
+Agents and helpers that share a `group` `id` are one group. Its figures wear the group's `color` in place of their own dress (a `#rgb` or `#rrggbb`; anything else leaves them dressed as usual). The house's dialog lists each group on a line beside a swatch of its colour, with how many of its agents and helpers are running (`working`, `starting` and their kin) and how many are waiting on a person: "Review: 2 running, 1 waiting". The first agent naming a group gives its `label` and `color` for the whole house: the group's other members wear that colour too. `stalled` agents count as neither running nor waiting. Agents and helpers without a `group`, and reports without any, draw exactly as before.
 
 **State.** Frameworks' own words are accepted:
 

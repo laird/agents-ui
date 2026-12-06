@@ -19,6 +19,10 @@ fn figures_wear_their_group_and_the_house_dialog_lists_the_groups() {
     assert!(life.contains("cloth: subCloth(h, sa)"));
     assert!(life.contains("cloth: subCloth(v.manager, sa)"));
     assert!(village_asset("well.js").unwrap().1.contains("cloth: crewCloth(h, 0)"));
+    // A theme that draws its own people (Future's robots and drones) wears it too.
+    let robots = village_asset("themes/future/robots.js").unwrap().1;
+    assert!(robots.contains(": opts.cloth || dress.cloth[(h >>> 7) % dress.cloth.length];"));
+    assert!(robots.contains("(opts.cloth && opts.cloth[0]) || opts.accent"));
     // The house's dialog lists each group beside a swatch.
     let groups = village_asset("groups.js").unwrap().1;
     assert!(groups.contains("const rows = groupRows(info.house);"));
