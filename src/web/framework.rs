@@ -345,6 +345,10 @@ pub struct Workstream {
     /// whatever its state. `question` is the one the village can answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending: Option<Pending>,
+    /// Labelled flags on a pole up the house's left side (#624), one per
+    /// entry. None is no pole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags: Vec<super::flags::Flag>,
 }
 
 /// How many requests a house has open for a person, what they are, and
@@ -733,6 +737,7 @@ fn house(id: String, ws: &Workstream, tasks: &HashMap<&str, &Task>) -> House {
         quiet,
         crew: if crew.is_empty() && !quiet { vec![ws.name.clone()] } else { crew },
         pending,
+        flags: ws.flags.clone(),
         subagents: ws.helpers.iter().map(helper).collect(),
         action: if status == HouseStatus::Working { ws.action } else { None },
         links,
@@ -1404,6 +1409,33 @@ mod tests {
         let again = to_village(&crate::web::report::to_report(&reading)).village;
         assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.quiet), Some(true));
         assert_eq!(again.houses.iter().find(|h| h.id == "initech").and_then(|h| h.pending.as_ref()).map(|p| p.count), Some(3));
+    }
+
+    #[test]
+    fn workstream_flags_reach_the_house_and_survive_a_report_round_trip() {
+        let json = r##"{"project":"firm","workstreams":[
+          {"id":"acme","agents":[{"name":"w1","state":"working"}],"flags":[
+            {"id":"ci","label":"build","color":"#3878e0","state":"running"},
+            {"id":"rv","label":"review","state":"blocked"},
+            {"id":"dp","label":"deploy"}]},
+          {"id":"globex","agents":[{"name":"w2","state":"idle"}]}
+        ]}"##;
+        let v = to_village(&parse_reports(json).unwrap()[0]).village;
+        let house = |id: &str| v.houses.iter().find(|h| h.id == id).unwrap();
+        let flags = &house("acme").flags;
+        assert_eq!(flags.iter().map(|f| (f.id.as_str(), f.state)).collect::<Vec<_>>(),
+            vec![("ci", crate::web::flags::FlagState::Running), ("rv", crate::web::flags::FlagState::Waiting), ("dp", crate::web::flags::FlagState::Still)]);
+        assert_eq!(flags[0].color.as_deref(), Some("#3878e0"));
+        // No flags, no field: a report without them draws as before.
+        assert!(house("globex").flags.is_empty());
+        let houses = serde_json::to_value(&v.houses).unwrap();
+        assert_eq!(houses.as_array().unwrap().iter().filter(|h| h.get("flags").is_some()).count(), 1);
+        // A report of the village says the same again.
+        let reading = crate::web::source::Reading { village: v.clone(), issues: vec![] };
+        let report = crate::web::report::to_report(&reading);
+        assert_eq!(report.workstreams.iter().find(|w| w.id == "acme").map(|w| w.flags.clone()), Some(flags.clone()));
+        let again = to_village(&report).village;
+        assert_eq!(again.houses.iter().find(|h| h.id == "acme").map(|h| h.flags.clone()), Some(flags.clone()));
     }
 
     #[test]

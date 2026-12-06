@@ -23,6 +23,7 @@ mod namesign;
 mod newissue;
 mod overview;
 mod pending;
+mod flagpole;
 mod notify;
 mod proposals;
 mod screensaver;

@@ -16,7 +16,12 @@
           "id": "/src/larkspur-wt-1",
           "task": "#41",
           "agents": [{ "name": "worker-1", "state": "working", "action": "writing" }],
-          "action": "writing"
+          "action": "writing",
+          "flags": [
+            { "id": "ci", "label": "build", "color": "#3878e0", "state": "running" },
+            { "id": "review", "label": "review", "color": "#f8d040", "state": "waiting" },
+            { "id": "docs", "label": "docs", "color": "#58a048" }
+          ]
         },
         {
           "id": "/src/larkspur-wt-2",

@@ -198,6 +198,9 @@ pub struct House {
     /// count of 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending: Option<super::framework::Pending>,
+    /// Labelled flags on a pole up its left side (#624). Empty is no pole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags: Vec<super::flags::Flag>,
     /// Nobody lives in it right now (#620): drawn, but no one at its door,
     /// no smoke, no sleeper.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

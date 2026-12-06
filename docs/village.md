@@ -105,6 +105,17 @@ agent's action on a small sign over the door. Claude Code actions come from
 the last step in each transcript; Temporal actions from each workflow's
 first pending activity.
 
+### Flags on a house
+
+A framework with more to say per house than one status (a workstream's CI
+build, its review, its deploy) can send them as `flags` in its report
+([the protocol](village-protocol.md#flags)). They fly on a pole up the
+house's left side, one flag each, lettered with four characters of the
+label in the flag's colour. A running flag flutters, a waiting one droops
+under an orange mark, a still one hangs flat. Eight fit one column and
+sixteen two; more show a "+N" badge. The example report
+(`tools/adapters/example-report.json`) flies three on its first house.
+
 ## Coding swarms (autocoder, modernize)
 
 Found automatically from tmux and herdr. Under herdr (`herdr agent list`) an

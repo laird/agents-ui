@@ -95,7 +95,17 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `agents`, `helpers`: lists of agents.
 - `question`, `answer_url`: a structured question the house's agent is waiting on (`{prompt, kind: menu | yes_no, options: [{key, label}], selected}`) and where to POST `{prompt, option}` to answer it. The dialog shows one button per option. Built-in tmux swarms fill these in; an outside adapter may too, if it serves the answer endpoint itself.
 - `pending`: requests open for a person, `{count, label, url}`, e.g. `{"count": 3, "label": "guidance", "url": "https://.../waiting?unit=acme"}`. The house flies a flag with the count, whatever its state: workers can keep going while requests wait. Its dialog says "3 open requests: guidance" and links `url`. A `count` of 0, or no `pending`, is no flag. `question` stays the one prompt the village can answer; `pending` is the tally.
+- `flags`: labelled flags for a workstream with more to say than one status, each `{id, label, color, state}`, e.g. `{"id": "ci", "label": "build", "color": "#3878e0", "state": "running"}`. See [Flags](#flags) below.
 - `links`: where to drill in, each `{label, url}`: the agent's session, the run in its platform's UI, a CI job. Shown as buttons when the house is selected, before the task's own link.
+
+#### Flags
+
+A workstream's `flags` fly on one pole up its house's left side, a flag per entry stacked down the pole and sticking right. Each flag is lettered with the first four characters of its `label` that the font can write (digits and capitals, in a 3×5 font on the 2× grid, readable at default zoom), or of its `id` when the label has none, in its `color`. A `#rgb` or `#rrggbb` colour is used as given; anything else is parchment. The letters are dark on a light flag and light on a dark one.
+
+- `state`: `running` (raised, the free end moving), `waiting` (drooping under a mark along its top) or `still` (nothing running, hanging flat; the default). The agent-state words are accepted too: `working`, `starting` and their kin run, `blocked` and its kin wait, and the rest are still.
+- Eight flags fit one column; nine to sixteen stand in two. Past sixteen the last place is a "+N" badge counting the flags not shown. No two flags overlap.
+- A click on the pole opens the house, as a click on the house does.
+- A workstream without `flags` has no pole, and draws exactly as before.
 
 **Agent**
 
