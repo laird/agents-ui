@@ -136,8 +136,9 @@ how to write a theme.
 
 **An autocoder or modernize swarm needs nothing more.** Swarms under tmux or
 herdr are found automatically. The village takes the agent in `<repo>` as the
-manager and the one in `<repo>-wt-<N>` as worker N (the layout autocoder's
-`start-parallel` makes), and reads each worker's issue from the
+manager (unless the swarm manifest or a `review` pane names another) and the
+one in `<repo>-wt-<N>` as worker N (the layout autocoder's `start-parallel`
+makes), and reads each worker's issue from the
 `feature/issue-<N>` branch `/fix` checks out.
 
 **Any other agents or application: write an adapter.** An adapter is any
