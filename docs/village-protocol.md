@@ -81,6 +81,9 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `location`: a repository path or server URL.
 - `coordinator`: a workstream. Without one, the hall stands empty.
 - `workstreams`, `tasks`, `pipeline`, `builds`, `build`.
+- `tallies`: figures for one sign by the road, each `{id, label, count, list_url}`, e.g. `{"id": "runs", "label": "runs", "count": 12, "list_url": "https://.../runs?state=running"}`. The sign reads a line per tally (up to eight), its label in capitals and its count; a click on a line fetches `list_url` (a JSON array, or an object with `rows`, `items` or `list`) and shows each row's `id`, `name`, `state`, `phase` and `last_activity` in the village's dialog, the id linking the row's `url`. A relative `list_url` is made absolute by the exporting server, like the links. See [Flags, groups and the tally sign](village.md#flags-groups-and-the-tally-sign).
+
+Every field below the required ones is optional, and **absent means drawn as today**: a report without `flags`, `group`, `pending` or `tallies` draws exactly as one did before those fields existed.
 
 **Workstream**
 
@@ -96,6 +99,7 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `question`, `answer_url`: a structured question the house's agent is waiting on (`{prompt, kind: menu | yes_no, options: [{key, label}], selected}`) and where to POST `{prompt, option}` to answer it. The dialog shows one button per option. Built-in tmux swarms fill these in; an outside adapter may too, if it serves the answer endpoint itself.
 - `pending`: requests open for a person, `{count, label, url}`, e.g. `{"count": 3, "label": "guidance", "url": "https://.../waiting?unit=acme"}`. The house flies a flag with the count, whatever its state: workers can keep going while requests wait. Its dialog says "3 open requests: guidance" and links `url`. A `count` of 0, or no `pending`, is no flag. `question` stays the one prompt the village can answer; `pending` is the tally.
 - `links`: where to drill in, each `{label, url}`: the agent's session, the run in its platform's UI, a CI job. Shown as buttons when the house is selected, before the task's own link.
+- `flags`: a flagpole on the house, each flag `{id, label, color, state}`, e.g. `{"id": "mkt", "label": "Market", "color": "#e070d0", "state": "running"}`. One pole up the house's left side, the flags stacked down it in order, sticking right, each lettered with the first four characters of its label (the id when there is none) in its `color` (`#rgb` or `#rrggbb`; anything else takes a palette colour). `state` is `running` (the flag flies, its tip lifting and falling), `waiting` (it droops under a dark mark) or `still` (it hangs flat, the default); the agent-state words below are accepted too. Eight flags fit a column; up to sixteen stand in two columns, the rest a "+N" badge. A click on a flag opens its words; the house's dialog counts them.
 
 **Agent**
 
@@ -108,6 +112,7 @@ An adapter may print one report, a list of reports, or `{"reports": [...]}`. Onl
 - `state`: see below.
 - `action`: see below.
 - `detail`: a few words on what it is doing, shown when you click the house.
+- `group`: the group the agent or helper belongs to, `{id, label, color}`, e.g. `{"id": "alpha", "label": "Alpha", "color": "#40b8e8"}`. Its figure wears the group's colour (`#rgb` or `#rrggbb`; anything else takes a palette colour picked by the id, the same every poll), and the house's dialog carries a legend: each group with how many of its people are running and how many are waiting.
 - `context_pct`: how much of its context window it has used, 0 to 100. The house shows its fullest agent's as a barrel beside it (a fuel gauge downtown, a battery in the future), green below 70, amber to 90, red from 90 and flashing from 95, when an agent is about to wedge. Leave it out when unknown. Built-in swarms read it from the `ctx NN%` status line under Claude Code's input box.
 - `context_window`: that window's size as text (`1M`, `200k`), for the dialog's "Context 82% of 1M".
 - `limit`: a usage or rate limit the agent stopped on: `{}`, or `{"resets": "3pm (Europe/London)"}` when the runtime says when it lifts, in its own words (`"in 2 hours"` works too). A house whose agent has one, and is idle or done, has its worker stand at a dry well (a dry pump downtown and in the future) under an hourglass instead of sleeping, and its label says when it resets. When more than half the village is limited, a sign at the hall says when it resumes, and the screensaver strip and the Omarchy bar widget count limited houses apart from blocked ones. Leave it out when there is none, and drop it once the agent works again. Built-in swarms read it from the last lines of the pane, where Claude Code and Codex print their limit messages.

@@ -224,7 +224,11 @@ mod tests {
     #[test]
     fn repair_puts_a_missing_desktop_file_back_once() {
         let dir = std::env::temp_dir().join(format!("agents-ui-handler-repair-{}", std::process::id()));
-        let exe = PathBuf::from("/usr/bin/sh"); // any binary that exists outside a checkout
+        // A binary that exists on every platform the tests run on: a file this test makes, outside any checkout
+        // (`/usr/bin/sh` is not on macOS, where the second repair then found Exec's binary missing and rewrote).
+        let exe = dir.join("bin").join("agents-tui");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(&exe, b"").unwrap();
         assert_eq!(repair(&exe, &dir, REGISTERED), Ok(true));
         assert!(std::fs::read_to_string(desktop_file_path(&dir)).unwrap().contains(&format!("Exec={} open %u", exe.display())));
         assert_eq!(repair(&exe, &dir, REGISTERED), Ok(false), "a working file is not rewritten");

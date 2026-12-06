@@ -36,6 +36,7 @@ pub fn to_report(reading: &Reading) -> Report {
         tasks,
         builds: v.builds.clone(),
         build: v.build.clone(),
+        tallies: v.tallies.clone(),
     }
 }
 
@@ -54,6 +55,7 @@ pub fn rebase(report: &mut Report, origin: &str) {
         ws.pending.iter_mut().filter_map(|p| p.url.as_mut()).for_each(fix);
     }
     report.tasks.iter_mut().filter_map(|t| t.url.as_mut()).for_each(fix);
+    report.tallies.iter_mut().filter_map(|t| t.list_url.as_mut()).for_each(fix);
 }
 
 fn agent_state(s: HouseStatus) -> AgentState {
@@ -99,6 +101,7 @@ fn workstream(h: &House, task_url: Option<&str>) -> Workstream {
                 context_pct: h.context_pct.filter(|_| i == 0),
                 context_window: h.context_window.clone().filter(|_| i == 0),
                 limit: h.limit.clone().filter(|_| i == 0),
+                group: h.groups.get(i).cloned().flatten(),
                 ..Agent::default()
             })
             .collect(),
@@ -108,6 +111,7 @@ fn workstream(h: &House, task_url: Option<&str>) -> Workstream {
         answer_url: h.answer_url.clone(),
         branch: h.branch.clone(),
         pending: h.pending.clone(),
+        flags: h.flags.clone(),
     }
 }
 
@@ -118,6 +122,7 @@ fn helper(s: &Subagent) -> Agent {
         // A sub-agent read from a transcript has no status: it is running.
         state: s.status.map(agent_state).unwrap_or(AgentState::Working),
         action: s.action,
+        group: s.group.clone(),
         name,
         ..Agent::default()
     }
@@ -371,5 +376,9 @@ mod tests {
         report.workstreams[0].pending = Some(crate::web::framework::Pending { count: 2, url: Some("/waiting?unit=1".into()), ..Default::default() });
         rebase(&mut report, "http://host:7914");
         assert_eq!(report.workstreams[0].pending.as_ref().and_then(|p| p.url.as_deref()), Some("http://host:7914/waiting?unit=1"));
+        // And where a tally's things are listed.
+        report.tallies.push(crate::web::framework::Tally { id: "runs".into(), count: 2, list_url: Some("/api/runs".into()), ..Default::default() });
+        rebase(&mut report, "http://host:7914");
+        assert_eq!(report.tallies[0].list_url.as_deref(), Some("http://host:7914/api/runs"));
     }
 }

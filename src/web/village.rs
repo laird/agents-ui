@@ -202,6 +202,13 @@ pub struct House {
     /// no smoke, no sleeper.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quiet: bool,
+    /// The flags on its pole, in order (framework.rs `Flag`); none, no pole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags: Vec<super::framework::Flag>,
+    /// The crew's groups, one per `crew` entry in order (None for a member in
+    /// no group); empty when nobody in the crew has one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Option<super::framework::Group>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -215,6 +222,9 @@ pub struct Subagent {
     pub status: Option<HouseStatus>,
     #[serde(default)]
     pub action: Option<Action>,
+    /// The group it belongs to: its figure wears the group's colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<super::framework::Group>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -557,6 +567,9 @@ pub struct VillageSnapshot {
     /// counting house. Absent when they can't be read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<super::usage::Usage>,
+    /// The figures on the village's tally sign (framework.rs `Tally`); none, no sign.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tallies: Vec<super::framework::Tally>,
 }
 
 /// Labels checked in order; the first that matches decides the house.
@@ -717,7 +730,7 @@ pub fn active_subagents(project_dir: &Path, now: SystemTime) -> Vec<Subagent> {
             if meta.finished || !modified_within(&transcript, now, SUBAGENT_STALE) {
                 continue;
             }
-            found.push(Subagent { agent_type: meta.agent_type, description: meta.description, status: None, action: last_action(&transcript) });
+            found.push(Subagent { agent_type: meta.agent_type, description: meta.description, status: None, action: last_action(&transcript), group: None });
         }
     }
     found
@@ -2175,7 +2188,7 @@ mod tests {
     }
 
     fn sub(agent_type: &str) -> Subagent {
-        Subagent { agent_type: agent_type.to_string(), description: String::new(), status: None, action: None }
+        Subagent { agent_type: agent_type.to_string(), description: String::new(), status: None, action: None, group: None }
     }
 
     #[test]

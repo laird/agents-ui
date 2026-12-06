@@ -304,6 +304,10 @@
   .dialog dl { margin: 8px 0 0; font: 13px/1.4 var(--mono); display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; }
   .dialog dt { color: var(--ink-dim); }
   .dialog .fact { display: block; }
+  /* Worker groups (groups.js) and a tally's list (tallysign.js): plain rows under the facts. */
+  .dialog .groups, .dialog .tally-list { list-style: none; margin: 4px 0 0; padding: 0; }
+  .dialog .groups li, .dialog .tally-list li { padding: 2px 0; }
+  .dialog .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 2px solid var(--ink); border-radius: 2px; vertical-align: -2px; }
   .dialog dd { margin: 0; }
   /* The environment row's mini-map: a box per village, framed while in view, a dot per ship under sail. */
   .minimap { display: flex; gap: 4px; margin-bottom: 6px; overflow-x: auto; }

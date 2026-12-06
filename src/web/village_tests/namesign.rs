@@ -21,7 +21,9 @@ fn every_built_in_theme_has_a_village_sign_and_the_map_makes_room_for_it() {
         assert!(sign.contains(&format!("{theme}.villageSign = ")), "{theme} draws no village sign");
     }
     let layout = village_asset("layout.js").unwrap().1;
-    assert!(layout.contains("const { fit: sign, band } = nameSignBand(v.project, roadX);"));
+    assert!(layout.contains("const { fit: sign, band: nameBand } = nameSignBand(v.project, roadX);"));
+    // The tally sign (tallies.rs) shares the band: it is the taller of the two.
+    assert!(layout.contains("const band = Math.max(nameBand, tally ? tally.h + NAME_SIGN.below : 0);"));
     assert!(layout.contains("const top = 60 + band;"));
     let valley = village_asset("valley.js").unwrap().1;
     assert!(valley.contains("nameSignFit(r.project || r.name, w - 8)"));

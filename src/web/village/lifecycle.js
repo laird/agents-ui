@@ -11,6 +11,8 @@ import { cobwebs, pennant, puffs } from './sprites/houses.js';
 import { ICONS, badge, badgeSize, bubble, tether, zzz } from './scenery.js';
 import { dent, glint, ribbon, roped } from './crates.js';
 import { pendingLink, pendingWords } from './pendingwords.js';
+import { crewDress, groupWords, helperDress } from './groupwords.js';
+import { flagWords } from './flagwords.js';
 import { restOf } from './rest.js';
 import { QUIET_ACTIONS, actionSign, drawAction, person, wander } from './people.js';
 import { landedTokenWords } from './landedtokens.js';
@@ -78,7 +80,7 @@ registerLayer({ z: 50, draw(c, { v, lay, bound }, t) {
   (v.manager.subagents || []).slice(0, 4).forEach((sa, k) => {
     const bob = !state.reduce && blink(t + k * 170, 220) ? -1 : 0;
     const seed = `manager:${v.project}/${sa.description || k}`, px = hallX - 2 + k * 10 + (state.reduce ? 0 : wander(sa.action, t, seed));
-    person(c, px, 39 + bob, seed, 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status });
+    person(c, px, 39 + bob, seed, 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status, ...helperDress(sa) });
     tap(px, 38, 8, 13, { kind: 'sub', house: -1, sa, id: sa.description || k });
     drawAction(c, px, 39 + bob, sa.action, t + k * 131);
   });
@@ -133,18 +135,20 @@ registerLayer({ z: 70, draw(c, scene, t) {
     // A quiet house (#620) has nobody in it: no one at the door, asleep or awake.
     if (!away && !h.quiet) {
       // Just finished: standing at the door under a ✓. Otherwise idle: sitting on the doorstep, asleep.
-      if (rest === 'fresh') person(c, lot.x + 4, lot.y + 8, h.id, 'stand', { status: st });
-      if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep' }); sleepers.push([lot.x + 10, lot.y - 4, i * 700]); }
-      if (st === 'blocked') person(c, lot.x + 4, lot.y + 10, h.id, waveFrame(t + i * 90), { status: st });
+      // The crew's first dresses in its group's colour (groupwords.js), as does everyone below.
+      const dress = crewDress(h, 0);
+      if (rest === 'fresh') person(c, lot.x + 4, lot.y + 8, h.id, 'stand', { status: st, ...dress });
+      if (rest === 'asleep') { person(c, lot.x + 4, lot.y + 9, h.id, 'sit', { status: 'asleep', ...dress }); sleepers.push([lot.x + 10, lot.y - 4, i * 700]); }
+      if (st === 'blocked') person(c, lot.x + 4, lot.y + 10, h.id, waveFrame(t + i * 90), { status: st, ...dress });
       // A working agent is one busy figure at its door, acting out what it is doing.
-      if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }
+      if (st === 'working') { person(c, lot.x + 4, lot.y + 8, h.id, workFrame(tt), { status: st, ...dress }); drawAction(c, lot.x + 4, lot.y + 8, h.action, tt); }
       // Robots show every status, so a stalled one sits slumped at its door.
       const slumped = state.T.people.everyStatus && st === 'stalled';
-      if (slumped) person(c, lot.x + 4, lot.y + 9, h.id, 'stand', { status: st });
+      if (slumped) person(c, lot.x + 4, lot.y + 9, h.id, 'stand', { status: st, ...dress });
       if ((['idle', 'done', 'blocked', 'working'].includes(st) && rest !== 'limited') || slumped) tap(lot.x + 4, lot.y + 8, 8, 12, { kind: 'person', i, who: h.crew[0] });
     }
     // A second crew member stands by the door, except where the dry well is (well.js).
-    if (h.crew.length > 1 && st !== 'working' && rest !== 'limited') { person(c, lot.x + 12, lot.y + 11, h.id + '#crew'); tap(lot.x + 12, lot.y + 11, 8, 12, { kind: 'person', i, who: h.crew[1] }); }
+    if (h.crew.length > 1 && st !== 'working' && rest !== 'limited') { person(c, lot.x + 12, lot.y + 11, h.id + '#crew', 'stand', crewDress(h, 1)); tap(lot.x + 12, lot.y + 11, 8, 12, { kind: 'person', i, who: h.crew[1] }); }
     if (h.crew.length > 1 && st === 'working' && !state.reduce) puffs(c, lot.x + 3, lot.y - 3, tt + 700, ...state.T.steam);
     // Sub-agents keep the house busy: one figure each out front (SUB_SLOTS),
     // and a "+N" badge for any that don't fit.
@@ -154,7 +158,7 @@ registerLayer({ z: 70, draw(c, scene, t) {
       const bob = !state.reduce && blink(t + k * 190, 210) ? -1 : 0;
       const waiting = sa.status === 'blocked', seed = `${h.id}/${sa.description || k}`, [sx, sy] = SUB_SLOTS[k];
       const px = lot.x + sx + (state.reduce ? 0 : wander(sa.action, t, seed)), py = lot.y + sy + bob;
-      person(c, px, waiting ? lot.y + sy : py, seed, waiting ? waveFrame(t + k * 110) : 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status });
+      person(c, px, waiting ? lot.y + sy : py, seed, waiting ? waveFrame(t + k * 110) : 'stand', { accent: subHat(sa), prop: subRole(sa), sub: true, status: sa.status, ...helperDress(sa) });
       tap(px, lot.y + sy - 1, 8, 13, { kind: 'sub', house: i, sa, id: sa.description || k });
       if (!waiting) drawAction(c, px, py, sa.action, t + k * 97);
     });
@@ -283,7 +287,7 @@ registerHit({ kind: 'house', dialog(o, sc) {
     meta: [`${runtime ? 'Workstream' : 'Worktree'}: ${h.id}`, h.branch ? `Branch: ${h.branch}` : null, `Agent: ${h.role}`,
       `Status: ${h.status}${h.action && h.action !== h.status ? ' · ' + h.action : ''}${h.priority ? ' · ' + h.priority : ''}`,
       since ? `${h.status.charAt(0).toUpperCase() + h.status.slice(1)} since ${since}` : null, limitWords(h), contextWords(h), ...tokenWords(h),
-      `Crew: ${h.crew.join(', ') || '—'}`, pendingWords(h), ...(h.subagents || []).map(sa => `${runtime ? 'Agent' : 'Sub-agent'}: ${subWords(sa, v)}`)],
+      `Crew: ${h.crew.join(', ') || '—'}`, pendingWords(h), flagWords(h), ...groupWords(h), ...(h.subagents || []).map(sa => `${runtime ? 'Agent' : 'Sub-agent'}: ${subWords(sa, v)}`)],
     links: withAttach(v, h, [...(h.links || []), issue, pendingLink(h), ...(runtime ? [] : branchLinks(repo, h.branch, h.links, br)), compare]), house: h,
     chat: sessionOf(h) ? { role: h.role, name: houseName(v, h) } : null,
     // Worker controls (#506, controls.js): the server says which it can run.
