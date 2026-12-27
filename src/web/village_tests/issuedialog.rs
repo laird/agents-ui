@@ -94,3 +94,18 @@ fn a_detail_view_goes_back_to_the_list_it_opened_from() {
     assert!(issuedialog.contains("class=\"nav-prev\""));
     assert!(issuedialog.contains("class=\"nav-next\""));
 }
+
+/// With a menu of choices on screen and the line empty, the arrows and Enter
+/// go to the session (#631), but never to a trust prompt. What counts as a
+/// menu, and the keys' order, are tested under node (chatwords.test.mjs).
+#[test]
+fn the_chats_arrow_keys_work_a_menu_of_choices() {
+    let chat = village_asset("chat.js").unwrap().1;
+    assert!(chat.contains("setMenu(!chatTrust && menuOnScreen(text));"));
+    assert!(chat.contains("const pressMenuKey = keyQueue(post, who => who === chatWho && !chatTrust);"));
+    assert!(chat.contains("key = menuKey(e, input.value, chatMenu);"));
+    // Every key the panel sends is one the server takes.
+    for key in ["Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown", "Enter"] {
+        assert_eq!(crate::web::server::tmux_key_name(key).as_deref(), Some(key));
+    }
+}

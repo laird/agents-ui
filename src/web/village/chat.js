@@ -5,13 +5,14 @@
  * open this panel over the map, not a new tab: the session's recent output,
  * live (/pane/stream, else /pane every 2s), as plain text kept scrolled to
  * the bottom, and a line that types into the session, then Enter; Esc and
- * Ctrl-C buttons. A trust or consent prompt on screen is never answered
+ * Ctrl-C buttons. While the session shows a menu of choices and the line is
+ * empty, the arrows and Enter work the menu instead (#631). A trust or consent prompt on screen is never answered
  * from here: the panel says so and won't send. A read-only server (/api/config)
  * shows the output only. The words and requests are in chatwords.js. */
 import { state } from './state.js';
 import { registerDialogPart } from './registry.js';
 import { esc } from './panels.js';
-import { CHAT_KEYS, discussPrefill, keyStep, paneUrl, plainPane, sendSteps, streamUrl, trustPrompt } from './chatwords.js';
+import { CHAT_KEYS, discussPrefill, keyQueue, keyStep, menuKey, menuOnScreen, paneUrl, plainPane, sendSteps, streamUrl, trustPrompt } from './chatwords.js';
 
 const panel = document.createElement('div');
 panel.className = 'win chat';
@@ -49,12 +50,14 @@ function chatCanWrite() {
   return chatWritable;
 }
 
-let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false;
+let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false;
+function setMenu(on) { chatMenu = on; input.placeholder = on ? 'A menu is open: arrows and Enter choose' : ''; }
 function showPane(text) {
   const atBottom = out.scrollHeight - out.scrollTop <= out.clientHeight + 20;
   out.textContent = plainPane(text) || '(nothing on screen yet)';
   if (atBottom) out.scrollTop = out.scrollHeight;
   chatTrust = trustPrompt(text);
+  setMenu(!chatTrust && menuOnScreen(text));
   warn.hidden = !chatTrust;
   warn.textContent = chatTrust ? 'The session is showing a trust or consent prompt. Answer it in the agent\'s own session: this panel never answers it for you.' : '';
 }
@@ -88,6 +91,7 @@ export async function openChat(project, role, title, text = '') {
   panel.querySelector('#chat-title').textContent = title;
   msg.textContent = '';
   out.textContent = 'Loading…';
+  setMenu(false);
   panel.hidden = false;
   minimise(false);
   document.getElementById('dialog').hidden = true;
@@ -110,6 +114,15 @@ async function post(steps) {
     if (!res.ok) throw new Error(res.status === 403 ? 'This dashboard is read-only.' : `The server said ${res.status}.`);
   }
 }
+/* Never to a trust prompt, nor to an agent the panel has since left. */
+const pressMenuKey = keyQueue(post, who => who === chatWho && !chatTrust);
+input.addEventListener('keydown', async e => {
+  const who = chatWho, key = menuKey(e, input.value, chatMenu);
+  if (!who || !key) return;
+  e.preventDefault();
+  try { await pressMenuKey(who, key); }
+  catch (err) { if (who === chatWho) msg.textContent = err.message || "Can't reach agents-tui."; }
+});
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const who = chatWho, text = input.value;
