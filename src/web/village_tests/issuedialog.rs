@@ -109,3 +109,14 @@ fn the_chats_arrow_keys_work_a_menu_of_choices() {
         assert_eq!(crate::web::server::tmux_key_name(key).as_deref(), Some(key));
     }
 }
+
+/// Nothing is typed until the agent the panel opened on has shown its screen
+/// (#632): the last agent's says nothing about a trust prompt on this one's.
+#[test]
+fn the_chat_sends_nothing_before_the_agents_screen_has_loaded() {
+    let chat = village_asset("chat.js").unwrap().1;
+    let after = |from: &str, what: &str| chat[chat.find(from).unwrap()..].find(what).unwrap();
+    assert!(after("export async function openChat", "chatSeen = false;") < after("export async function openChat", "watch(who);"));
+    assert!(after("function showPane", "chatSeen = true;") < after("function showPane", "function stopChat"));
+    assert!(after("form.addEventListener('submit'", "if (!chatSeen)") < after("form.addEventListener('submit'", "queue.run("));
+}

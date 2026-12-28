@@ -51,12 +51,16 @@ function chatCanWrite() {
 }
 
 let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false;
+/* Whether this agent's own screen has been read since the panel opened on it
+ * (#632): until then `chatTrust` says nothing about it, so nothing is typed. */
+let chatSeen = false;
 function setMenu(on) { chatMenu = on; input.placeholder = on ? 'A menu is open: arrows and Enter choose' : ''; }
 function showPane(text) {
   const atBottom = out.scrollHeight - out.scrollTop <= out.clientHeight + 20;
   out.textContent = plainPane(text) || '(nothing on screen yet)';
   if (atBottom) out.scrollTop = out.scrollHeight;
   chatTrust = trustPrompt(text);
+  chatSeen = true;
   setMenu(!chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));
   warn.hidden = !chatTrust;
   warn.textContent = chatTrust ? 'The session is showing a trust or consent prompt. Answer it in the agent\'s own session: this panel never answers it for you.' : '';
@@ -91,6 +95,7 @@ export async function openChat(project, role, title, text = '') {
   panel.querySelector('#chat-title').textContent = title;
   msg.textContent = '';
   out.textContent = 'Loading…';
+  chatSeen = false;
   setMenu(false);
   panel.hidden = false;
   minimise(false);
@@ -133,6 +138,7 @@ form.addEventListener('submit', async e => {
   e.preventDefault();
   const who = chatWho, text = input.value;
   if (!who || !text.trim()) return;
+  if (!chatSeen) { msg.textContent = 'Not sent: the agent\'s screen hasn\'t loaded yet. Try again once it shows.'; return; }
   if (chatTrust) { msg.textContent = 'Not sent: answer the trust prompt in the agent\'s own session first.'; return; }
   msg.textContent = 'Sending…';
   try { await queue.run(who, sendSteps(who.project, who.role, text)); input.value = ''; msg.textContent = 'Sent.'; }
