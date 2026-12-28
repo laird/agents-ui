@@ -101,8 +101,8 @@ fn a_detail_view_goes_back_to_the_list_it_opened_from() {
 #[test]
 fn the_chats_arrow_keys_work_a_menu_of_choices() {
     let chat = village_asset("chat.js").unwrap().1;
-    assert!(chat.contains("setMenu(!chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));"));
-    assert!(chat.contains("const queue = sendQueue(post, who => who === chatWho && !chatTrust);"));
+    assert!(chat.contains("setMenu(chatSeen && !chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));"));
+    assert!(chat.contains("const queue = sendQueue(post, who => who === chatWho && chatSeen && !chatTrust);"));
     assert!(chat.contains("key = menuKey(e, input.value, chatMenu);"));
     // Every key the panel sends is one the server takes.
     for key in ["Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown", "Enter"] {
@@ -117,7 +117,7 @@ fn the_chat_sends_nothing_before_the_agents_screen_has_loaded() {
     let chat = village_asset("chat.js").unwrap().1;
     let after = |from: &str, what: &str| chat[chat.find(from).unwrap()..].find(what).unwrap();
     assert!(after("export async function openChat", "chatSeen = false;") < after("export async function openChat", "watch(who);"));
-    assert!(after("function showPane", "chatSeen = true;") < after("function showPane", "function stopChat"));
+    assert!(after("function showPane", "chatSeen = !stale;") < after("function showPane", "function stopChat"));
     // A late answer about the last agent is dropped, not shown as this one's.
     assert!(after("async function pollPane", "await res.json()") < after("async function pollPane", "who === chatWho"));
     assert!(after("form.addEventListener('submit'", "if (!chatSeen)") < after("form.addEventListener('submit'", "queue.run("));

@@ -52,31 +52,36 @@ function chatCanWrite() {
 
 let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false;
 /* Whether this agent's own screen has been read since the panel opened on it
- * (#632): until then `chatTrust` says nothing about it, so nothing is typed. */
-let chatSeen = false;
+ * (#632): until then `chatTrust` says nothing about it, so nothing is typed.
+ * A frame the server marks `stale` (it couldn't read the pane, #633) is shown
+ * but doesn't count. */
+let chatSeen = false, chatRetry = 0;
 function setMenu(on) { chatMenu = on; input.placeholder = on ? 'A menu is open: arrows and Enter choose' : ''; }
-function showPane(text) {
+function showPane({ pane_content: text, stale }) {
   const atBottom = out.scrollHeight - out.scrollTop <= out.clientHeight + 20;
   out.textContent = plainPane(text) || '(nothing on screen yet)';
   if (atBottom) out.scrollTop = out.scrollHeight;
   chatTrust = trustPrompt(text);
-  chatSeen = true;
-  setMenu(!chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));
+  chatSeen = !stale;
+  setMenu(chatSeen && !chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));
   warn.hidden = !chatTrust;
   warn.textContent = chatTrust ? 'The session is showing a trust or consent prompt. Answer it in the agent\'s own session: this panel never answers it for you.' : '';
 }
 function stopChat() {
   if (chatStream) { chatStream.close(); chatStream = null; }
   clearInterval(chatPoll); chatPoll = 0;
+  clearTimeout(chatRetry);
 }
 async function pollPane(who) {
   try {
     const res = await fetch(paneUrl(who.project, who.role));
     // The body first: the panel may have moved to another agent while it came.
     const frame = res.ok ? await res.json() : null;
-    if (who === chatWho && frame) showPane(frame.pane_content);
-    else if (who === chatWho) { setMenu(false); out.textContent = `Couldn't read the session (${res.status}).`; }
-  } catch { if (who === chatWho) { setMenu(false); out.textContent = "Can't reach agents-tui."; } }
+    if (who === chatWho && frame) showPane(frame);
+    else if (who === chatWho) { chatSeen = false; setMenu(false); out.textContent = `Couldn't read the session (${res.status}).`; }
+  } catch { if (who === chatWho) { chatSeen = false; setMenu(false); out.textContent = "Can't reach agents-tui."; } }
+  // The stream sends only changes, so it may not say the screen is back.
+  if (who === chatWho && !chatSeen) { clearTimeout(chatRetry); chatRetry = setTimeout(() => pollPane(who), 2000); }
 }
 function watch(who) {
   stopChat();
@@ -86,7 +91,7 @@ function watch(who) {
   chatStream = new EventSource(streamUrl(who.project, who.role));
   chatStream.onmessage = ev => {
     clearInterval(chatPoll); chatPoll = 0;
-    try { if (who === chatWho) showPane(JSON.parse(ev.data).pane_content); } catch { /* a bad frame: wait for the next */ }
+    try { if (who === chatWho) showPane(JSON.parse(ev.data)); } catch { /* a bad frame: wait for the next */ }
   };
   chatStream.onerror = poll;
 }
@@ -126,7 +131,7 @@ async function post(steps) {
 /* Never to a trust prompt, nor to an agent the panel has since left. After
  * Enter the screen shown is the old one, so no key counts until it has been
  * read again: a second Enter would answer whatever came next, unseen. */
-const queue = sendQueue(post, who => who === chatWho && !chatTrust);
+const queue = sendQueue(post, who => who === chatWho && chatSeen && !chatTrust);
 input.addEventListener('keydown', async e => {
   const who = chatWho, key = menuKey(e, input.value, chatMenu);
   if (!who || !key) return;
@@ -141,7 +146,7 @@ form.addEventListener('submit', async e => {
   e.preventDefault();
   const who = chatWho, text = input.value;
   if (!who || !text.trim()) return;
-  if (!chatSeen) { msg.textContent = 'Not sent: the agent\'s screen hasn\'t loaded yet. Try again once it shows.'; return; }
+  if (!chatSeen) { msg.textContent = 'Not sent: the agent\'s screen can\'t be read yet. Try again in a moment.'; return; }
   if (chatTrust) { msg.textContent = 'Not sent: answer the trust prompt in the agent\'s own session first.'; return; }
   msg.textContent = 'Sending…';
   try { await queue.run(who, sendSteps(who.project, who.role, text)); input.value = ''; msg.textContent = 'Sent.'; }

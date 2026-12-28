@@ -225,15 +225,15 @@ async fn api_pane_handler(
     // Do a live capture from tmux with ANSI escape codes (-e flag) to ensure
     // colors and styling are preserved in the web UI, plus the cursor position
     // so the page can draw a caret.
-    let capture = match super::pane::capture(&state.transport, &pane, 500).await {
-        Ok(capture) => capture,
+    let (capture, stale) = match super::pane::capture(&state.transport, &pane, 500).await {
+        Ok(capture) => (capture, false),
         Err(e) => {
             tracing::warn!("Live pane capture failed for {}: {e:#}, using cached content", pane.target);
-            failed_capture(cached_content, &e)
+            (failed_capture(cached_content, &e), true)
         }
     };
 
-    Ok(Json(pane_frame(&role, &pane.target, &cached_state, &capture)))
+    Ok(Json(pane_frame(&role, &pane.target, &cached_state, &capture, stale)))
 }
 
 /// What to show when the pane can't be read: the last content we had or, with
@@ -243,14 +243,30 @@ fn failed_capture(cached: String, err: &anyhow::Error) -> crate::tmux::proxy::Pa
     crate::tmux::proxy::PaneCapture { content, ..Default::default() }
 }
 
+/// What the stream shows after a read, and whether it is stale: when the read
+/// failed, the last screen it sent or, with none, the error.
+fn streamed_capture(
+    last: Option<&crate::tmux::proxy::PaneCapture>,
+    read: anyhow::Result<crate::tmux::proxy::PaneCapture>,
+) -> (crate::tmux::proxy::PaneCapture, bool) {
+    match (read, last) {
+        (Ok(capture), _) => (capture, false),
+        (Err(_), Some(last)) => (last.clone(), true),
+        (Err(e), None) => (failed_capture(String::new(), &e), true),
+    }
+}
+
 /// The JSON shape shared by the pane endpoint and the pane stream, so a frame
 /// pushed over SSE is interchangeable with one fetched over HTTP and the page
-/// has a single code path for applying either.
+/// has a single code path for applying either. `stale` says the pane couldn't
+/// be read, so this is not what is on its screen now (#633): a page must not
+/// decide from it that typing is safe.
 fn pane_frame(
     role: &str,
     tmux_target: &str,
     agent_state: &str,
     capture: &crate::tmux::proxy::PaneCapture,
+    stale: bool,
 ) -> Value {
     json!({
         "role": role,
@@ -260,6 +276,7 @@ fn pane_frame(
         "cursor_x": capture.cursor_x,
         "cursor_y": capture.cursor_y,
         "pane_height": capture.pane_height,
+        "stale": stale,
     })
 }
 
@@ -547,7 +564,7 @@ async fn api_pane_stream_handler(
         project: String,
         role: String,
         pane: super::pane::Pane,
-        last: Option<(crate::tmux::proxy::PaneCapture, String)>,
+        last: Option<(crate::tmux::proxy::PaneCapture, String, bool)>,
     }
 
     let stream = futures::stream::unfold(
@@ -562,29 +579,24 @@ async fn api_pane_stream_handler(
             loop {
                 tokio::time::sleep(STREAM_POLL).await;
 
-                let capture = match super::pane::capture(&st.state.transport, &st.pane, 500).await {
-                    Ok(capture) => capture,
-                    // A failed read is usually a pane that is gone or briefly
-                    // busy. Keep the stream open and try again -- tearing it
-                    // down would drop the page back to polling for good. Say
-                    // why once, though, rather than leaving the box blank.
-                    Err(e) => {
-                        tracing::debug!("Pane stream capture failed for {}: {e:#}", st.pane.target);
-                        if st.last.is_some() {
-                            continue;
-                        }
-                        failed_capture(String::new(), &e)
-                    }
-                };
+                // A failed read is usually a pane that is gone or briefly
+                // busy. Keep the stream open and try again -- tearing it
+                // down would drop the page back to polling for good. Say so
+                // once, though: the screen shown is no longer live.
+                let read = super::pane::capture(&st.state.transport, &st.pane, 500).await;
+                if let Err(e) = &read {
+                    tracing::debug!("Pane stream capture failed for {}: {e:#}", st.pane.target);
+                }
+                let (capture, stale) = streamed_capture(st.last.as_ref().map(|(c, _, _)| c), read);
 
                 let agent_state = current_agent_state(&st.state, &st.project, &st.role);
 
-                if st.last.as_ref() == Some(&(capture.clone(), agent_state.clone())) {
+                if st.last.as_ref() == Some(&(capture.clone(), agent_state.clone(), stale)) {
                     continue;
                 }
 
-                let frame = pane_frame(&st.role, &st.pane.target, &agent_state, &capture);
-                st.last = Some((capture, agent_state));
+                let frame = pane_frame(&st.role, &st.pane.target, &agent_state, &capture, stale);
+                st.last = Some((capture, agent_state, stale));
                 return Some((Ok(Event::default().data(frame.to_string())), st));
             }
         },
@@ -2142,6 +2154,19 @@ mod tests {
         assert_eq!(failed_capture(String::new(), &err).content, "couldn't read herdr pane wA:p1: no such pane");
         // With something already on screen, keep showing it.
         assert_eq!(failed_capture("last screen".into(), &err).content, "last screen");
+    }
+
+    #[test]
+    fn a_frame_says_when_it_is_not_the_live_screen() {
+        let live = crate::tmux::proxy::PaneCapture { content: "screen".into(), pane_height: 24, ..Default::default() };
+        assert_eq!(streamed_capture(None, Ok(live.clone())), (live.clone(), false));
+        // A read that fails keeps the last screen, marked stale; one that works again is live.
+        assert_eq!(streamed_capture(Some(&live), Err(anyhow::anyhow!("busy"))), (live.clone(), true));
+        assert_eq!(streamed_capture(Some(&live), Ok(live.clone())), (live.clone(), false));
+        let (first, stale) = streamed_capture(None, Err(anyhow::anyhow!("no such pane")));
+        assert_eq!((first.content.as_str(), stale), ("no such pane", true));
+        assert_eq!(pane_frame("manager", "p:0", "idle", &live, true)["stale"], json!(true));
+        assert_eq!(pane_frame("manager", "p:0", "idle", &live, false)["stale"], json!(false));
     }
 
     #[test]
