@@ -2,7 +2,7 @@
 //   node --test tools/village-tests/chatwords.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAT_KEYS, discussPrefill, inputUrl, keyQueue, keyStep, menuKey, menuOnScreen, paneUrl, plainPane, sendSteps, streamUrl, trustPrompt } from '../../src/web/village/chatwords.js';
+import { CHAT_KEYS, discussPrefill, inputUrl, keyStep, menuKey, menuOnScreen, paneUrl, plainPane, sendQueue, sendSteps, streamUrl, trustPrompt } from '../../src/web/village/chatwords.js';
 
 test("it reads and types through the web terminal's own endpoints", () => {
   assert.equal(paneUrl('agents ui', 'wt-1'), 'api/swarms/agents%20ui/agents/wt-1/pane');
@@ -72,29 +72,70 @@ test('with a menu up and the line empty, the arrows and Enter are the menu\'s (#
   assert.equal(menuKey({ key: 'Enter', repeat: true }, '', true), null, 'a held Enter answers one menu');
 });
 
-test('menu keys arrive in the order pressed, one request at a time (#631)', async () => {
-  const sent = [], gates = [], a = { project: 'p', role: 'manager' };
-  const push = keyQueue(steps => { sent.push(steps[0]); return new Promise((ok, no) => gates.push({ ok, no })); }, () => true);
-  const done = push(a, 'Down');
-  push(a, 'Down'); push(a, 'Enter');
-  assert.equal(sent.length, 1, 'the rest wait for the first');
-  gates[0].ok(); await new Promise(setImmediate);
-  assert.equal(sent[1].url, 'api/swarms/p/agents/manager/keys');
-  assert.deepEqual(sent.map(s => s.body.items.map(i => i.key)), [['Down'], ['Down', 'Enter']]);
-  gates[1].ok(); await done;
+test("a draft on the agent's line, or a menu left above a shell, is not a menu (#631)", () => {
+  assert.ok(!menuOnScreen('● Ready.\n────\n❯ 1. fix the thing\n  2. then test\n────\n  ctx 26% of 1M\n'), 'a numbered draft');
+  assert.ok(!menuOnScreen('╭─────╮\n│ > 1. fix it   │\n│   2. test     │\n╰─────╯\n'), 'a boxed one');
+  assert.ok(!menuOnScreen('› 1. fix it\n  2. test\n\n  gpt-5 · 40% context left\n'), "Codex's");
+  for (const shell of ['user@host:~$', 'user@host:~/src$ ls', '~/src %', 'root@host:/#', '$', '! ']) assert.ok(!menuOnScreen('Proceed?\n❯ 1. Yes\n  2. No\n' + shell), shell);
+  assert.ok(!menuOnScreen('Proceed?\n❯ 1. Yes\n  2. No\n' + 'more output\n'.repeat(5)), 'output has gone on below it');
+  assert.ok(menuOnScreen('Which?\n  1. A\n  2. B\n────\n❯ 3. Chat about this\n'), 'a rule inside a menu');
 });
 
-test('keys are dropped once the panel leaves the agent or a send fails (#631)', async () => {
-  const sent = [], a = { project: 'p', role: 'a' }, b = { project: 'p', role: 'b' };
-  let now = a, fail = false;
-  const push = keyQueue(async steps => { sent.push(steps[0].url); await null; if (fail) throw new Error('500'); }, who => who === now);
-  const done = push(a, 'Down');
-  push(a, 'Enter'); now = b; push(b, 'Up');
-  await done;
-  assert.deepEqual(sent, ['api/swarms/p/agents/a/keys', 'api/swarms/p/agents/b/keys'], "a's Enter was never sent");
-  fail = true;
-  const failed = push(b, 'Down'); push(b, 'Enter');
-  await assert.rejects(failed, /500/);
-  fail = false; await push(b, 'Up');
-  assert.equal(sent.length, 4, 'the Enter behind the failure is gone, and the queue works again');
+test("every client's trust or consent menu is refused, wrapped or not (#631)", () => {
+  const refused = [
+    'Do you trust the contents of this directory?\n› 1. Yes, continue\n  2. No, quit\n  Press enter to continue',
+    'Do you trust this folder?\n● 1. Trust folder\n  2. Trust parent folder\n  3. Don\'t trust',
+    'New MCP server found in .mcp.json: x\n❯ 1. Use this MCP server\n  2. Continue without\nEnter to confirm',
+    '│ Is this a project   │\n│ you created or one you trust? │\n│ ❯ 1. Yes │\n│   2. No │',
+  ];
+  for (const pane of refused) assert.ok(trustPrompt(pane), pane);
+  assert.ok(!trustPrompt(CLAUDE_MENU));
+  assert.ok(!trustPrompt('● Do you trust the cache here? I would not.\n' + IDLE), 'talk of trust, no menu');
+});
+
+const A = { project: 'p', role: 'a' }, B = { project: 'p', role: 'b' };
+const names = steps => steps.map(s => `${s.url.split('/')[4]}:${s.body.items ? s.body.items.map(i => i.key).join('+') : s.body.text}`).join(' ');
+/* A queue whose requests wait to be let go: `go(k)`, or `go(k, true)` to fail. */
+function gated(ready = () => true) {
+  const sent = [], gates = [];
+  const q = sendQueue(steps => { sent.push(names(steps)); return new Promise((ok, no) => gates.push({ ok, no })); }, ready);
+  const go = async (k, fail) => { if (fail) gates[k].no(new Error('500')); else gates[k].ok(); await new Promise(setImmediate); };
+  return { q, sent, go };
+}
+
+test('menu keys arrive in the order pressed, one request at a time (#631)', async () => {
+  const { q, sent, go } = gated();
+  q.press(A, 'Down'); q.press(A, 'Down');
+  const last = q.press(A, 'Enter');
+  assert.deepEqual(sent, ['a:Down'], 'the rest wait for the first');
+  await go(0); await go(1); await last;
+  assert.deepEqual(sent, ['a:Down', 'a:Down+Enter']);
+});
+
+test('waiting keys are dropped once the panel leaves their agent (#631)', async () => {
+  let now = A;
+  const { q, sent, go } = gated(who => who === now);
+  q.press(A, 'Down');
+  const dropped = q.press(A, 'Enter');
+  now = B; q.press(B, 'Up');
+  await go(0); await dropped; await go(1);
+  assert.deepEqual(sent, ['a:Down', 'b:Up']);
+});
+
+test("a failure drops that agent's waiting keys, not another's (#631)", async () => {
+  const { q, sent, go } = gated();
+  const failed = assert.rejects(q.press(A, 'Down'), /500/);
+  q.press(A, 'Enter'); q.press(B, 'Up');
+  await go(0, true); await failed; await go(1);
+  q.press(A, 'Up'); await go(2);
+  assert.deepEqual(sent, ['a:Down', 'b:Up', 'a:Up'], 'and the queue works again');
+});
+
+test('Esc or a sent line replaces the keys still waiting, after the one on its way (#631)', async () => {
+  const { q, sent, go } = gated();
+  q.press(A, 'Down'); q.press(A, 'Enter');
+  q.run(A, [keyStep('p', 'a', 'Escape')]);
+  q.run(A, sendSteps('p', 'a', 'hi'));
+  await go(0); await go(1); await go(2);
+  assert.deepEqual(sent, ['a:Down', 'a:Escape', 'a:hi a:Enter']);
 });

@@ -45,7 +45,7 @@ fn discuss_with_manager_opens_a_chat_panel_with_the_prefill() {
     let chat = village_asset("chat.js").unwrap().1;
     assert!(chat.contains("buttons.push(['Discuss with manager', () => openChat(project, v.manager.role, `Chat · manager · about #${info.issueDetail.number}`, discussPrefill(info.issueDetail))]);"));
     assert!(chat.contains("input.value = text;"), "the line starts with the prefill");
-    assert!(chat.contains("await post(sendSteps(who.project, who.role, text));"), "it types into that agent's session");
+    assert!(chat.contains("await queue.run(who, sendSteps(who.project, who.role, text));"), "it types into that agent's session");
     let words = village_asset("chatwords.js").unwrap().1;
     assert!(words.contains("{ url: inputUrl(project, role), body: { text, enter: false } },"));
     assert!(words.contains("{ url: keysUrl(project, role), body: { items: [{ type: 'key', key: 'Enter' }] } },"));
@@ -101,8 +101,8 @@ fn a_detail_view_goes_back_to_the_list_it_opened_from() {
 #[test]
 fn the_chats_arrow_keys_work_a_menu_of_choices() {
     let chat = village_asset("chat.js").unwrap().1;
-    assert!(chat.contains("setMenu(!chatTrust && menuOnScreen(text));"));
-    assert!(chat.contains("const pressMenuKey = keyQueue(post, who => who === chatWho && !chatTrust);"));
+    assert!(chat.contains("setMenu(!chatTrust && !menuHold && menuOnScreen(text));"));
+    assert!(chat.contains("const queue = sendQueue(post, who => who === chatWho && !chatTrust);"));
     assert!(chat.contains("key = menuKey(e, input.value, chatMenu);"));
     // Every key the panel sends is one the server takes.
     for key in ["Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown", "Enter"] {

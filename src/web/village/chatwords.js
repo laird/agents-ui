@@ -16,12 +16,19 @@ export const keysUrl = (project, role) => `${agentUrl(project, role)}/keys`;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\r/g;
 export const plainPane = text => String(text || '').replace(ANSI, '').replace(/\s+$/, '');
 
+/* A screen line without its box's borders. */
+const bare = l => l.replace(/^[\s│|┃╭╮╰╯─━]+|[\s│|┃╭╮╰╯─━]+$/g, '');
+
 /* A trust or consent prompt on screen: the panel never answers one for the
  * user, and says so (the swarm's own rule: worker-start never accepts one). */
 const TRUST = /Do you trust the files in this folder|Is this a project you (?:created|trust)|Bypass Permissions mode|dangerously-skip-permissions|Yes, I accept/i;
+/* Other clients' wording (Codex, Gemini, an MCP server's), counted only when
+ * a menu is up, so talk of trust doesn't stop a message. */
+const TRUST_MENU = /\bdo you (?:want to )?trust\b|\btrust (?:this|the|these|all|parent|folder|directory|project|workspace)\b|\byou trust\b|\bMCP servers?\b|\bconsent\b/i;
 export function trustPrompt(text) {
-  const tail = plainPane(text).split('\n').slice(-30).join('\n');
-  return TRUST.test(tail);
+  // On one line: a narrow pane wraps the question.
+  const tail = plainPane(text).split('\n').slice(-30).map(bare).join(' ').replace(/\s+/g, ' ');
+  return TRUST.test(tail) || (TRUST_MENU.test(tail) && menuOnScreen(text));
 }
 
 /* What "Discuss with manager" types for the user to finish: "About #N
@@ -50,20 +57,29 @@ export const keyStep = (project, role, key) => ({ url: keysUrl(project, role), b
  * session. Only then: at an agent's own prompt Up recalls an old message,
  * which the next line sent would be typed onto. A menu is a numbered list
  * with a cursor on one option, or a footer naming its keys ("Enter to
- * select"), at the bottom of the pane: anything above the agent's own prompt
- * line is history, such as a menu already answered. */
+ * select"), at the bottom of the pane: anything above a prompt line, the
+ * agent's own or a shell's, is history, such as a menu already answered. */
 const MENU_OPTION = /^([❯›▶●>]\s*)?(\d+)[.)]\s+\S/;
 const MENU_FOOTER = /\benter to (?:select|confirm|submit|continue|choose|set)\b|↑\s*\/?\s*↓\s*(?:to )?(?:navigate|select|move|choose)|\b(?:use )?arrow keys to\b/i;
-const PROMPT_LINE = /^[❯›>](?!\s*\d+[.)]\s)/;
+const PROMPT_LINE = /^[❯›>](?!\s*\d+[.)]\s)|^[!$#%](?:\s|$)|^\S*[@~/\]]\S*\s?[$#%](?:\s|$)|[\w~/\])]\s?[$#]$/;
+const RULE = /^\s*[╭─━]{3,}/;
 export function menuOnScreen(text) {
-  const all = plainPane(text).split('\n').map(l => l.replace(/^[\s│|┃╭╮╰╯─━]+|[\s│|┃╭╮╰╯─━]+$/g, '')).filter(Boolean).slice(-30);
-  const lines = all.slice(all.findLastIndex(l => PROMPT_LINE.test(l)) + 1);
-  if (lines.slice(-4).some(l => MENU_FOOTER.test(l))) return true;
-  const options = lines.map(l => MENU_OPTION.exec(l)).filter(Boolean);
-  const at = options.findLastIndex(m => m[1]);
-  if (at < 0) return false;
-  const n = Number(options[at][2]), near = [options[at - 1], options[at + 1]];
-  return near.some((m, k) => m && !m[1] && Number(m[2]) === n + (k ? 1 : -1));
+  const all = plainPane(text).split('\n').filter(l => l.trim()).slice(-40)
+    .map((l, k, raw) => ({ l: bare(l), boxed: k > 0 && RULE.test(raw[k - 1]) })).filter(x => x.l);
+  const lines = all.slice(all.findLastIndex(x => PROMPT_LINE.test(x.l)) + 1);
+  const footer = lines.slice(-4).some(x => MENU_FOOTER.test(x.l));
+  const options = lines.map((x, at) => ({ at, boxed: x.boxed, m: MENU_OPTION.exec(x.l) })).filter(o => o.m);
+  const k = options.findLastIndex(o => o.m[1]);
+  if (k < 0) return footer;
+  if (footer) return true;
+  // Nothing but a short hint under the options.
+  if (lines.length - 1 - options.at(-1).at > 4) return false;
+  const n = Number(options[k].m[2]), next = (o, want) => !!o && !o.m[1] && Number(o.m[2]) === want;
+  const before = next(options[k - 1], n - 1), after = next(options[k + 1], n + 1);
+  // A numbered draft on the agent's own line: straight under the input box's
+  // rule (a menu has its question there), or Codex's, whose menus say "enter to".
+  if (options[k].m[1].startsWith('›') || (options[k].boxed && !before)) return false;
+  return before || after;
 }
 
 /* The key a keydown on the chat's line sends to the menu, by the name /keys
@@ -78,26 +94,31 @@ export function menuKey(e, draft, menu) {
   return Object.hasOwn(MENU_KEYS, e.key) ? MENU_KEYS[e.key] : null;
 }
 
-/* Keys in the order pressed: one request at a time, each taking what was
- * pressed meanwhile (64 a request, the server's cap), so a held arrow then
- * Enter can't land the other way round. `send(steps)` posts; `ready(who)`
- * is asked before each request, and a no drops what's waiting, as does a
- * failure, since the rest was pressed for a screen that never came. */
-export function keyQueue(send, ready) {
+/* What the panel sends, in the order asked: one request at a time, menu keys
+ * pressed meanwhile going together in the next (64 a request, the server's
+ * cap). `press` adds a menu key: `ready(who)` is asked before it goes, and a
+ * no drops it, as does a failure for the same agent, since it was pressed
+ * for a screen that never came. `run` adds the panel's other steps (a line,
+ * Esc), which take the place of that agent's waiting keys. Each resolves
+ * once sent, or dropped, and rejects if its own request failed. */
+export function sendQueue(send, ready) {
   let waiting = [], busy = false;
-  return async (who, key) => {
-    waiting.push({ who, key });
+  const drop = who => { waiting = waiting.filter(w => { const gone = w.key && w.who === who; if (gone) w.ok(); return !gone; }); };
+  async function flush() {
     if (busy) return;
     busy = true;
-    try {
-      while (waiting.length) {
-        const to = waiting[0].who;
-        if (!ready(to)) { waiting = waiting.filter(w => w.who !== to); continue; }
-        let n = 1;
-        while (n < waiting.length && n < 64 && waiting[n].who === to) n++;
-        const items = waiting.splice(0, n).map(w => ({ type: 'key', key: w.key }));
-        await send([{ url: keysUrl(to.project, to.role), body: { items } }]);
-      }
-    } finally { waiting = []; busy = false; }
-  };
+    while (waiting.length) {
+      const { who, key } = waiting[0];
+      if (key && !ready(who)) { drop(who); continue; }
+      let n = 1;
+      while (key && n < waiting.length && n < 64 && waiting[n].key && waiting[n].who === who) n++;
+      const batch = waiting.splice(0, n);
+      const steps = key ? [{ url: keysUrl(who.project, who.role), body: { items: batch.map(w => ({ type: 'key', key: w.key })) } }] : batch[0].steps;
+      try { await send(steps); batch.forEach(w => w.ok()); }
+      catch (err) { drop(who); batch.forEach(w => w.no(err)); }
+    }
+    busy = false;
+  }
+  const add = entry => new Promise((ok, no) => { waiting.push({ ...entry, ok, no }); flush(); });
+  return { press: (who, key) => add({ who, key }), run: (who, steps) => { drop(who); return add({ who, steps }); } };
 }

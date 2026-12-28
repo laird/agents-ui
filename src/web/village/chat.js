@@ -12,7 +12,7 @@
 import { state } from './state.js';
 import { registerDialogPart } from './registry.js';
 import { esc } from './panels.js';
-import { CHAT_KEYS, discussPrefill, keyQueue, keyStep, menuKey, menuOnScreen, paneUrl, plainPane, sendSteps, streamUrl, trustPrompt } from './chatwords.js';
+import { CHAT_KEYS, discussPrefill, keyStep, menuKey, menuOnScreen, paneUrl, plainPane, sendQueue, sendSteps, streamUrl, trustPrompt } from './chatwords.js';
 
 const panel = document.createElement('div');
 panel.className = 'win chat';
@@ -50,14 +50,14 @@ function chatCanWrite() {
   return chatWritable;
 }
 
-let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false;
+let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false, menuHold = 0;
 function setMenu(on) { chatMenu = on; input.placeholder = on ? 'A menu is open: arrows and Enter choose' : ''; }
 function showPane(text) {
   const atBottom = out.scrollHeight - out.scrollTop <= out.clientHeight + 20;
   out.textContent = plainPane(text) || '(nothing on screen yet)';
   if (atBottom) out.scrollTop = out.scrollHeight;
   chatTrust = trustPrompt(text);
-  setMenu(!chatTrust && menuOnScreen(text));
+  setMenu(!chatTrust && !menuHold && menuOnScreen(text));
   warn.hidden = !chatTrust;
   warn.textContent = chatTrust ? 'The session is showing a trust or consent prompt. Answer it in the agent\'s own session: this panel never answers it for you.' : '';
 }
@@ -69,8 +69,8 @@ async function pollPane(who) {
   try {
     const res = await fetch(paneUrl(who.project, who.role));
     if (who === chatWho && res.ok) showPane((await res.json()).pane_content);
-    else if (who === chatWho) out.textContent = `Couldn't read the session (${res.status}).`;
-  } catch { if (who === chatWho) out.textContent = "Can't reach agents-tui."; }
+    else if (who === chatWho) { setMenu(false); out.textContent = `Couldn't read the session (${res.status}).`; }
+  } catch { if (who === chatWho) { setMenu(false); out.textContent = "Can't reach agents-tui."; } }
 }
 function watch(who) {
   stopChat();
@@ -114,14 +114,19 @@ async function post(steps) {
     if (!res.ok) throw new Error(res.status === 403 ? 'This dashboard is read-only.' : `The server said ${res.status}.`);
   }
 }
-/* Never to a trust prompt, nor to an agent the panel has since left. */
-const pressMenuKey = keyQueue(post, who => who === chatWho && !chatTrust);
+/* Never to a trust prompt, nor to an agent the panel has since left. After
+ * Enter the screen shown is the old one, so no key counts until it has been
+ * read again: a second Enter would answer whatever came next, unseen. */
+const queue = sendQueue(post, who => who === chatWho && !chatTrust);
 input.addEventListener('keydown', async e => {
   const who = chatWho, key = menuKey(e, input.value, chatMenu);
   if (!who || !key) return;
   e.preventDefault();
-  try { await pressMenuKey(who, key); }
+  const answered = key === 'Enter';
+  if (answered) { menuHold++; setMenu(false); }
+  try { await queue.press(who, key); }
   catch (err) { if (who === chatWho) msg.textContent = err.message || "Can't reach agents-tui."; }
+  if (answered) setTimeout(() => { menuHold--; if (who === chatWho) pollPane(who); }, 250);
 });
 form.addEventListener('submit', async e => {
   e.preventDefault();
@@ -129,13 +134,13 @@ form.addEventListener('submit', async e => {
   if (!who || !text.trim()) return;
   if (chatTrust) { msg.textContent = 'Not sent: answer the trust prompt in the agent\'s own session first.'; return; }
   msg.textContent = 'Sending…';
-  try { await post(sendSteps(who.project, who.role, text)); input.value = ''; msg.textContent = 'Sent.'; }
+  try { await queue.run(who, sendSteps(who.project, who.role, text)); input.value = ''; msg.textContent = 'Sent.'; }
   catch (err) { msg.textContent = err.message || "Can't reach agents-tui."; }
 });
 form.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', async () => {
   const who = chatWho;
   if (!who) return;
-  try { await post([keyStep(who.project, who.role, b.dataset.key)]); msg.textContent = `Sent ${b.textContent}.`; }
+  try { await queue.run(who, [keyStep(who.project, who.role, b.dataset.key)]); msg.textContent = `Sent ${b.textContent}.`; }
   catch (err) { msg.textContent = err.message || "Can't reach agents-tui."; }
 }));
 
