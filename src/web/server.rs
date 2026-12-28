@@ -243,6 +243,19 @@ fn failed_capture(cached: String, err: &anyhow::Error) -> crate::tmux::proxy::Pa
     crate::tmux::proxy::PaneCapture { content, ..Default::default() }
 }
 
+/// Read an agent's pane for the stream, looked up afresh each time: a
+/// restarted agent may be in a new pane, and the old one would never read
+/// again, leaving the page with a frozen screen (#633).
+async fn read_agent_pane(state: &WebServerState, project: &str, role: &str) -> (String, anyhow::Result<crate::tmux::proxy::PaneCapture>) {
+    match lookup_pane(state, project, role) {
+        Ok(pane) => {
+            let read = super::pane::capture(&state.transport, &pane, 500).await;
+            (pane.target, read)
+        }
+        Err(_) => (String::new(), Err(anyhow::anyhow!("{role} is no longer running"))),
+    }
+}
+
 /// What the stream shows after a read, and whether it is stale: when the read
 /// failed, the last screen it sent or, with none, the error.
 fn streamed_capture(
@@ -557,13 +570,12 @@ async fn api_pane_stream_handler(
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, StatusCode> {
     // Resolve once, up front, so an unknown agent is a 404 rather than a
     // stream that opens and then silently never yields anything.
-    let pane = lookup_pane(&state, &project, &role)?;
+    lookup_pane(&state, &project, &role)?;
 
     struct StreamState {
         state: WebServerState,
         project: String,
         role: String,
-        pane: super::pane::Pane,
         last: Option<(crate::tmux::proxy::PaneCapture, String, bool)>,
     }
 
@@ -572,7 +584,6 @@ async fn api_pane_stream_handler(
             state,
             project,
             role,
-            pane,
             last: None,
         },
         |mut st| async move {
@@ -583,9 +594,9 @@ async fn api_pane_stream_handler(
                 // busy. Keep the stream open and try again -- tearing it
                 // down would drop the page back to polling for good. Say so
                 // once, though: the screen shown is no longer live.
-                let read = super::pane::capture(&st.state.transport, &st.pane, 500).await;
+                let (target, read) = read_agent_pane(&st.state, &st.project, &st.role).await;
                 if let Err(e) = &read {
-                    tracing::debug!("Pane stream capture failed for {}: {e:#}", st.pane.target);
+                    tracing::debug!("Pane stream capture failed for {} {target}: {e:#}", st.role);
                 }
                 let (capture, stale) = streamed_capture(st.last.as_ref().map(|(c, _, _)| c), read);
 
@@ -595,7 +606,7 @@ async fn api_pane_stream_handler(
                     continue;
                 }
 
-                let frame = pane_frame(&st.role, &st.pane.target, &agent_state, &capture, stale);
+                let frame = pane_frame(&st.role, &target, &agent_state, &capture, stale);
                 st.last = Some((capture, agent_state, stale));
                 return Some((Ok(Event::default().data(frame.to_string())), st));
             }
@@ -2154,6 +2165,21 @@ mod tests {
         assert_eq!(failed_capture(String::new(), &err).content, "couldn't read herdr pane wA:p1: no such pane");
         // With something already on screen, keep showing it.
         assert_eq!(failed_capture("last screen".into(), &err).content, "last screen");
+    }
+
+    #[tokio::test]
+    async fn the_stream_follows_an_agent_to_a_new_pane() {
+        let mut swarm = sample_swarm("p");
+        swarm.workers[0].mux = crate::web::Mux::Herdr;
+        swarm.workers[0].tmux_target = "test:old-pane".into();
+        let role = swarm.workers[0].role.clone();
+        let swarms = std::sync::Arc::new(std::sync::RwLock::new(vec![swarm]));
+        let state = make_web_state(swarms.clone());
+        assert_eq!(read_agent_pane(&state, "p", &role).await.0, "test:old-pane");
+        swarms.write().unwrap()[0].workers[0].tmux_target = "test:new-pane".into();
+        assert_eq!(read_agent_pane(&state, "p", &role).await.0, "test:new-pane");
+        swarms.write().unwrap().clear();
+        assert!(read_agent_pane(&state, "p", &role).await.1.is_err(), "gone: a failed read, so stale");
     }
 
     #[test]

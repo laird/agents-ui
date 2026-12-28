@@ -74,7 +74,7 @@ function stopChat() {
 }
 async function pollPane(who) {
   try {
-    const res = await fetch(paneUrl(who.project, who.role));
+    const res = await fetch(paneUrl(who.project, who.role), { signal: AbortSignal.timeout(10000) });
     // The body first: the panel may have moved to another agent while it came.
     const frame = res.ok ? await res.json() : null;
     if (who === chatWho && frame) showPane(frame);
