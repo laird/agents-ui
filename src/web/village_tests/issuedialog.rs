@@ -118,5 +118,7 @@ fn the_chat_sends_nothing_before_the_agents_screen_has_loaded() {
     let after = |from: &str, what: &str| chat[chat.find(from).unwrap()..].find(what).unwrap();
     assert!(after("export async function openChat", "chatSeen = false;") < after("export async function openChat", "watch(who);"));
     assert!(after("function showPane", "chatSeen = true;") < after("function showPane", "function stopChat"));
+    // A late answer about the last agent is dropped, not shown as this one's.
+    assert!(after("async function pollPane", "await res.json()") < after("async function pollPane", "who === chatWho"));
     assert!(after("form.addEventListener('submit'", "if (!chatSeen)") < after("form.addEventListener('submit'", "queue.run("));
 }

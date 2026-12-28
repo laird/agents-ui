@@ -72,7 +72,9 @@ function stopChat() {
 async function pollPane(who) {
   try {
     const res = await fetch(paneUrl(who.project, who.role));
-    if (who === chatWho && res.ok) showPane((await res.json()).pane_content);
+    // The body first: the panel may have moved to another agent while it came.
+    const frame = res.ok ? await res.json() : null;
+    if (who === chatWho && frame) showPane(frame.pane_content);
     else if (who === chatWho) { setMenu(false); out.textContent = `Couldn't read the session (${res.status}).`; }
   } catch { if (who === chatWho) { setMenu(false); out.textContent = "Can't reach agents-tui."; } }
 }
@@ -96,6 +98,7 @@ export async function openChat(project, role, title, text = '') {
   msg.textContent = '';
   out.textContent = 'Loading…';
   chatSeen = false;
+  warn.hidden = true;
   setMenu(false);
   panel.hidden = false;
   minimise(false);
