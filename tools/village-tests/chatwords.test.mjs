@@ -90,6 +90,9 @@ test("every client's trust or consent menu is refused, wrapped or not (#631)", (
     '│ Is this a project   │\n│ you created or one you trust? │\n│ ❯ 1. Yes │\n│   2. No │',
   ];
   refused.push('Allow Codex to work in this folder without asking for approval?\n› 1. Yes\n  2. No\nPress enter to continue');
+  // Wrapped at 32 columns, with the small print between question and options.
+  refused.push('New MCP server found in\n.mcp.json: github\nMCP servers may execute code or\naccess system resources. All\ntool calls require approval.\nLearn more in the MCP\ndocumentation.\n❯ 1. Use this and all future MCP\nservers in this project\n2. Use this MCP server\n3. Continue without using this\nMCP server\nEnter to confirm · Esc to cancel');
+  refused.push('Do you trust the contents of this directory?\n' + 'small print\n'.repeat(9) + '› 1. Yes, continue\n  2. No, quit\nPress enter to continue');
   for (const pane of refused) assert.ok(trustPrompt(pane), pane);
   assert.ok(!trustPrompt(CLAUDE_MENU));
   for (const pane of [
@@ -97,7 +100,7 @@ test("every client's trust or consent menu is refused, wrapped or not (#631)", (
     'What next?\n❯ 1. Restart the MCP server\n  2. Wait\nEnter to select',
     '● I would not trust the cache here.\nDo you want to proceed?\n❯ 1. Yes\n  2. No\n',
     'Where should the consent banner go?\n❯ 1. Top\n  2. Bottom\nEnter to select',
-    'Do you trust this folder?\n' + 'line\n'.repeat(8) + CLAUDE_MENU,
+    'Do you trust this folder?\n' + 'line\n'.repeat(14) + CLAUDE_MENU,
   ]) { assert.ok(!trustPrompt(pane), pane); assert.ok(menuOnScreen(pane), pane); }
   assert.ok(!trustPrompt('● Do you trust the cache here? I would not.\n' + IDLE), 'talk of trust, no menu');
 });

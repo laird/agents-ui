@@ -24,7 +24,7 @@ const bare = l => l.replace(/^[\s│|┃╭╮╰╯─━]+|[\s│|┃╭╮╰
 const TRUST = /Do you trust the files in this folder|Is this a project you (?:created|trust)|Bypass Permissions mode|dangerously-skip-permissions|Yes, I accept/i;
 /* Other clients' wording (Codex, Gemini, an MCP server's), looked for only in
  * an open menu and the few lines asking it: talk of trust stops nothing. */
-const TRUST_MENU = /\bdo you (?:want to )?trust\b|\bone you trust\b|\btrust (?:this|the|parent)(?: contents of (?:this|the))? (?:folder|directory|project|workspace)\b|\bnew MCP servers? found\b|\ballow \S+ to work in this folder\b/i;
+const TRUST_MENU = /\bdo you (?:want to )?trust\b|\bone you trust\b|\btrust (?:this|the|parent)(?: contents of (?:this|the))? (?:folder|directory|project|workspace)\b|\bnew MCP servers? found\b|\buse this (?:and all future )?MCP servers?\b|\ballow \S+ to work in this folder\b/i;
 const oneLine = lines => lines.join(' ').replace(/\s+/g, ' ');
 export function trustPrompt(text) {
   // On one line: a narrow pane wraps the question.
@@ -69,7 +69,9 @@ function openMenu(text) {
   const all = plainPane(text).split('\n').filter(l => l.trim()).slice(-40)
     .map((l, k, raw) => ({ l: bare(l), boxed: k > 0 && RULE.test(raw[k - 1]) })).filter(x => x.l);
   const lines = all.slice(all.findLastIndex(x => PROMPT_LINE.test(x.l)) + 1);
-  const from = at => lines.slice(Math.max(0, at - 6)).map(x => x.l);
+  // Far enough up for a question and its small print wrapped in a narrow
+  // pane: refusing a menu costs less than answering a consent prompt.
+  const from = at => lines.slice(Math.max(0, at - 12)).map(x => x.l);
   const footer = lines.findLastIndex((x, at) => at >= lines.length - 4 && MENU_FOOTER.test(x.l));
   const options = lines.map((x, at) => ({ at, boxed: x.boxed, m: MENU_OPTION.exec(x.l) })).filter(o => o.m);
   const k = options.findLastIndex(o => o.m[1]);
