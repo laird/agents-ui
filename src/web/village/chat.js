@@ -50,14 +50,14 @@ function chatCanWrite() {
   return chatWritable;
 }
 
-let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false, menuHold = 0;
+let chatWho = null, chatStream = null, chatPoll = 0, chatTrust = false, chatMenu = false;
 function setMenu(on) { chatMenu = on; input.placeholder = on ? 'A menu is open: arrows and Enter choose' : ''; }
 function showPane(text) {
   const atBottom = out.scrollHeight - out.scrollTop <= out.clientHeight + 20;
   out.textContent = plainPane(text) || '(nothing on screen yet)';
   if (atBottom) out.scrollTop = out.scrollHeight;
   chatTrust = trustPrompt(text);
-  setMenu(!chatTrust && !menuHold && menuOnScreen(text));
+  setMenu(!chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));
   warn.hidden = !chatTrust;
   warn.textContent = chatTrust ? 'The session is showing a trust or consent prompt. Answer it in the agent\'s own session: this panel never answers it for you.' : '';
 }
@@ -110,7 +110,8 @@ panel.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target !== 
 
 async function post(steps) {
   for (const s of steps) {
-    const res = await fetch(s.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s.body) });
+    const res = await fetch(s.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s.body), signal: AbortSignal.timeout(10000) })
+      .catch(err => { throw err.name === 'TimeoutError' ? new Error("The server didn't answer.") : err; });
     if (!res.ok) throw new Error(res.status === 403 ? 'This dashboard is read-only.' : `The server said ${res.status}.`);
   }
 }
@@ -123,10 +124,10 @@ input.addEventListener('keydown', async e => {
   if (!who || !key) return;
   e.preventDefault();
   const answered = key === 'Enter';
-  if (answered) { menuHold++; setMenu(false); }
+  if (answered) { who.hold = (who.hold || 0) + 1; setMenu(false); }
   try { await queue.press(who, key); }
   catch (err) { if (who === chatWho) msg.textContent = err.message || "Can't reach agents-tui."; }
-  if (answered) setTimeout(() => { menuHold--; if (who === chatWho) pollPane(who); }, 250);
+  if (answered) setTimeout(() => { who.hold--; if (who === chatWho) pollPane(who); }, 250);
 });
 form.addEventListener('submit', async e => {
   e.preventDefault();

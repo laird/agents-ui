@@ -76,8 +76,9 @@ test("a draft on the agent's line, or a menu left above a shell, is not a menu (
   assert.ok(!menuOnScreen('● Ready.\n────\n❯ 1. fix the thing\n  2. then test\n────\n  ctx 26% of 1M\n'), 'a numbered draft');
   assert.ok(!menuOnScreen('╭─────╮\n│ > 1. fix it   │\n│   2. test     │\n╰─────╯\n'), 'a boxed one');
   assert.ok(!menuOnScreen('› 1. fix it\n  2. test\n\n  gpt-5 · 40% context left\n'), "Codex's");
-  for (const shell of ['user@host:~$', 'user@host:~/src$ ls', '~/src %', 'root@host:/#', '$', '! ']) assert.ok(!menuOnScreen('Proceed?\n❯ 1. Yes\n  2. No\n' + shell), shell);
+  for (const shell of ['user@host:~$', 'user@host:~/src$ ls', '~/src %', 'root@host:/#', '$', '! ', '➜  src git:(master) ✗', 'user@host ~/src>', '[user@host src]$ ls']) assert.ok(!menuOnScreen('Proceed?\n❯ 1. Yes\n  2. No\n' + shell), shell);
   assert.ok(!menuOnScreen('Proceed?\n❯ 1. Yes\n  2. No\n' + 'more output\n'.repeat(5)), 'output has gone on below it');
+  assert.ok(!menuOnScreen('● Press enter to confirm\n────\n❯ 1. fix\n  2. test\n────\n'), 'a footer above a draft');
   assert.ok(menuOnScreen('Which?\n  1. A\n  2. B\n────\n❯ 3. Chat about this\n'), 'a rule inside a menu');
 });
 
@@ -88,8 +89,16 @@ test("every client's trust or consent menu is refused, wrapped or not (#631)", (
     'New MCP server found in .mcp.json: x\n❯ 1. Use this MCP server\n  2. Continue without\nEnter to confirm',
     '│ Is this a project   │\n│ you created or one you trust? │\n│ ❯ 1. Yes │\n│   2. No │',
   ];
+  refused.push('Allow Codex to work in this folder without asking for approval?\n› 1. Yes\n  2. No\nPress enter to continue');
   for (const pane of refused) assert.ok(trustPrompt(pane), pane);
   assert.ok(!trustPrompt(CLAUDE_MENU));
+  for (const pane of [
+    '● The config has two MCP servers.\n' + CLAUDE_MENU,
+    'What next?\n❯ 1. Restart the MCP server\n  2. Wait\nEnter to select',
+    '● I would not trust the cache here.\nDo you want to proceed?\n❯ 1. Yes\n  2. No\n',
+    'Where should the consent banner go?\n❯ 1. Top\n  2. Bottom\nEnter to select',
+    'Do you trust this folder?\n' + 'line\n'.repeat(8) + CLAUDE_MENU,
+  ]) { assert.ok(!trustPrompt(pane), pane); assert.ok(menuOnScreen(pane), pane); }
   assert.ok(!trustPrompt('● Do you trust the cache here? I would not.\n' + IDLE), 'talk of trust, no menu');
 });
 

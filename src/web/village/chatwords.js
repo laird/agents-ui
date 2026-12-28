@@ -22,13 +22,13 @@ const bare = l => l.replace(/^[\s│|┃╭╮╰╯─━]+|[\s│|┃╭╮╰
 /* A trust or consent prompt on screen: the panel never answers one for the
  * user, and says so (the swarm's own rule: worker-start never accepts one). */
 const TRUST = /Do you trust the files in this folder|Is this a project you (?:created|trust)|Bypass Permissions mode|dangerously-skip-permissions|Yes, I accept/i;
-/* Other clients' wording (Codex, Gemini, an MCP server's), counted only when
- * a menu is up, so talk of trust doesn't stop a message. */
-const TRUST_MENU = /\bdo you (?:want to )?trust\b|\btrust (?:this|the|these|all|parent|folder|directory|project|workspace)\b|\byou trust\b|\bMCP servers?\b|\bconsent\b/i;
+/* Other clients' wording (Codex, Gemini, an MCP server's), looked for only in
+ * an open menu and the few lines asking it: talk of trust stops nothing. */
+const TRUST_MENU = /\bdo you (?:want to )?trust\b|\bone you trust\b|\btrust (?:this|the|parent)(?: contents of (?:this|the))? (?:folder|directory|project|workspace)\b|\bnew MCP servers? found\b|\ballow \S+ to work in this folder\b/i;
+const oneLine = lines => lines.join(' ').replace(/\s+/g, ' ');
 export function trustPrompt(text) {
   // On one line: a narrow pane wraps the question.
-  const tail = plainPane(text).split('\n').slice(-30).map(bare).join(' ').replace(/\s+/g, ' ');
-  return TRUST.test(tail) || (TRUST_MENU.test(tail) && menuOnScreen(text));
+  return TRUST.test(oneLine(plainPane(text).split('\n').slice(-30).map(bare))) || TRUST_MENU.test(oneLine(openMenu(text) || []));
 }
 
 /* What "Discuss with manager" types for the user to finish: "About #N
@@ -61,25 +61,30 @@ export const keyStep = (project, role, key) => ({ url: keysUrl(project, role), b
  * agent's own or a shell's, is history, such as a menu already answered. */
 const MENU_OPTION = /^([❯›▶●>]\s*)?(\d+)[.)]\s+\S/;
 const MENU_FOOTER = /\benter to (?:select|confirm|submit|continue|choose|set)\b|↑\s*\/?\s*↓\s*(?:to )?(?:navigate|select|move|choose)|\b(?:use )?arrow keys to\b/i;
-const PROMPT_LINE = /^[❯›>](?!\s*\d+[.)]\s)|^[!$#%](?:\s|$)|^\S*[@~/\]]\S*\s?[$#%](?:\s|$)|[\w~/\])]\s?[$#]$/;
+const PROMPT_LINE = /^[❯›>](?!\s*\d+[.)]\s)|^[!$#%](?:\s|$)|^➜|^\[?[\w.-]+@[\w.-]+[\s:].*[$#%>](?:\s|$)|^\S*[@~/\]]\S*\s?[$#%](?:\s|$)|[\w~/\])]\s?[$#]$/;
 const RULE = /^\s*[╭─━]{3,}/;
-export function menuOnScreen(text) {
+export const menuOnScreen = text => !!openMenu(text);
+/* The open menu's lines, from the question above it, or null. */
+function openMenu(text) {
   const all = plainPane(text).split('\n').filter(l => l.trim()).slice(-40)
     .map((l, k, raw) => ({ l: bare(l), boxed: k > 0 && RULE.test(raw[k - 1]) })).filter(x => x.l);
   const lines = all.slice(all.findLastIndex(x => PROMPT_LINE.test(x.l)) + 1);
-  const footer = lines.slice(-4).some(x => MENU_FOOTER.test(x.l));
+  const from = at => lines.slice(Math.max(0, at - 6)).map(x => x.l);
+  const footer = lines.findLastIndex((x, at) => at >= lines.length - 4 && MENU_FOOTER.test(x.l));
   const options = lines.map((x, at) => ({ at, boxed: x.boxed, m: MENU_OPTION.exec(x.l) })).filter(o => o.m);
   const k = options.findLastIndex(o => o.m[1]);
-  if (k < 0) return footer;
-  if (footer) return true;
+  // Options with no numbers: only the footer tells.
+  if (k < 0) return footer < 0 ? null : all.slice(-15).map(x => x.l);
+  let first = k;
+  while (first > 0 && Number(options[first - 1].m[2]) === Number(options[first].m[2]) - 1) first--;
+  if (footer > options[k].at) return from(options[first].at);
   // Nothing but a short hint under the options.
-  if (lines.length - 1 - options.at(-1).at > 4) return false;
-  const n = Number(options[k].m[2]), next = (o, want) => !!o && !o.m[1] && Number(o.m[2]) === want;
-  const before = next(options[k - 1], n - 1), after = next(options[k + 1], n + 1);
+  if (lines.length - 1 - options.at(-1).at > 4) return null;
+  const next = options[k + 1], after = !!next && !next.m[1] && Number(next.m[2]) === Number(options[k].m[2]) + 1;
   // A numbered draft on the agent's own line: straight under the input box's
   // rule (a menu has its question there), or Codex's, whose menus say "enter to".
-  if (options[k].m[1].startsWith('›') || (options[k].boxed && !before)) return false;
-  return before || after;
+  if (options[k].m[1].startsWith('›') || (options[k].boxed && first === k)) return null;
+  return first < k || after ? from(options[first].at) : null;
 }
 
 /* The key a keydown on the chat's line sends to the menu, by the name /keys

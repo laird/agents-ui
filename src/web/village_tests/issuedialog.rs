@@ -101,7 +101,7 @@ fn a_detail_view_goes_back_to_the_list_it_opened_from() {
 #[test]
 fn the_chats_arrow_keys_work_a_menu_of_choices() {
     let chat = village_asset("chat.js").unwrap().1;
-    assert!(chat.contains("setMenu(!chatTrust && !menuHold && menuOnScreen(text));"));
+    assert!(chat.contains("setMenu(!chatTrust && !(chatWho && chatWho.hold) && menuOnScreen(text));"));
     assert!(chat.contains("const queue = sendQueue(post, who => who === chatWho && !chatTrust);"));
     assert!(chat.contains("key = menuKey(e, input.value, chatMenu);"));
     // Every key the panel sends is one the server takes.
